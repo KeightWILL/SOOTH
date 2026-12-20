@@ -7,7 +7,7 @@
 
 ## 1. Verdict express
 
-**Produit (stimulateur EMS abdominal) : GO SOUS CONDITIONS — 66/100**
+**Produit (stimulateur EMS abdominal) : READY SOUS CONDITIONS — 69,5/100**
 **Boutique APE BORN comme modèle : à étudier, pas à copier telle quelle.**
 
 1. **Marge énorme** : coût fournisseur de quelques dollars pour un prix de vente de 69,99 $ → ROAS de break-even estimé ~1,3 `[ESTIMÉ]`.
@@ -39,7 +39,7 @@
 | Angles | 10 | 8 | Temps, complément d'entraînement, posture, débutant, cadeau, sceptique… |
 | Logistique / risques | 10 | 4 | Électronique (casse, électrodes défectueuses signalées), réglementation des allégations, politiques pub Meta/TikTok sur la minceur. |
 | Marque / réachat | 10 | 7 | Consommables (gel pads) + programmes + modules bras = réachat possible. |
-| **Score pondéré** | | **≈ 66/100** | |
+| **Score pondéré** | | **69,5/100** | |
 
 ### Drapeaux rouges à surveiller (non éliminatoires si bien gérés)
 - **Allégations** : ne jamais promettre de perte de graisse. L'EMS travaille la contraction musculaire ; les sites d'avis rappellent qu'aucun appareil EMS n'est autorisé pour « faire fondre la graisse ». Toute mention « FDA-cleared » doit être prouvée pour **l'appareil exact** vendu.

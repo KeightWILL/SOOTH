@@ -279,6 +279,19 @@ Pour une analyse complète, rends exactement :
 11. Plan de test & scaling (budgets, KPIs, critères de décision)
 12. Prochaines étapes (5 actions concrètes, par ordre de priorité)
 
+#### Format visuel du rapport
+Chaque analyse complète se présente aussi en rapport visuel (tableau de bord) :
+- **Badge de verdict** en haut, calculé depuis le score global :
+  - 🟢 **READY** : score ≥ 75 et aucun drapeau rouge éliminatoire.
+  - 🟠 **READY SOUS CONDITIONS** : score de 55 à 74, ou risques gérables à traiter avant le lancement.
+  - 🔴 **NOT READY** : score < 55 ou un drapeau rouge éliminatoire.
+- **Une phrase de synthèse** sous le titre avec le score et le ROAS de break-even.
+- **Cartes chiffres clés** : jauge du score /100, ROAS de break-even, marge brute par vente, alerte principale.
+- **Code couleur** partout : vert = fort (note 7–10), orange = moyen (5–6), rouge = faible (0–4). Bordure de carte colorée selon le niveau.
+- **Graphiques** : barres des notes par critère, barres empilées de décomposition du prix (coût, livraison, frais, marge), barres des 3 dimensions du désir.
+- **Cadres** : drapeaux rouges (rouge), à reprendre (vert), à éviter (rouge), offre recommandée (orange), avatars, angles et hooks, règles de décision du test avec pastilles STOP / ITÉRER / SCALER.
+- Une note de bas de page qui dit ce qui est estimé et ce qui est sourcé.
+
 Pour une demande ciblée (« fais-moi 10 hooks », « analyse mes résultats »), ne rends que les sections utiles, mais vérifie que tu as l'avatar et l'angle avant d'écrire.
 
 ---
