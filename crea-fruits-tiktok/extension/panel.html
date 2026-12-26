@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Créa Fruits TikTok</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10211a);--ink:light-dark(#14291f,#f1f7ee);--soft:light-dark(#4c6156,#a9bdb0);--line:light-dark(#d9e3d8,#2b4337)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+header{background:#12402e;color:#fff;padding:16px;position:sticky;top:0}h1{font-size:19px;margin:0 0 2px}h2{font-size:17px;margin:10px 0 2px}p{margin:0 0 10px}
+button{font:600 15px system-ui;min-height:42px;padding:8px 14px;border-radius:11px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer}
+.main{background:#d81f3f;border-color:#d81f3f;color:#fff;width:100%}
+textarea{width:100%;height:120px;font:14px system-ui;padding:10px;border-radius:11px;border:1px solid var(--line);background:none;color:inherit}
+.pad{padding:16px}#msg{color:#ffd83d;min-height:1.4em;margin:8px 0 0}
+ul{list-style:none;margin:0;padding:0}li button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500}li .done{color:var(--soft);text-decoration:line-through}li [aria-current=true]{font-weight:700;color:light-dark(#d81f3f,#ff6b7f)}
+</style></head><body>
+<header><h1 id="title">Créa Fruits TikTok</h1><div id="now" hidden><h2 id="label"></h2><p id="refs"></p><button class="main" id="ins">Placer dans Flow</button> <button id="next" style="margin-top:8px;width:100%;border-color:#fff6">Fait, placer la suivante</button></div><p id="msg" role="status"></p></header>
+<div class="pad"><ul id="list"></ul><div id="load"><p>Dans le studio, clique « Copier le pack », puis colle-le ici.</p><textarea id="pack" aria-label="Pack copié depuis le studio"></textarea></div><button id="reset" hidden style="margin-top:14px">Charger une autre vidéo</button></div>
+<script src="insert.js"></script><script src="panel.js"></script></body></html>
