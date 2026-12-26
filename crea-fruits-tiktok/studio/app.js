@@ -57,7 +57,7 @@ const nextStep = () => Core.steps(P).find(x => !P.done[x.id]);
 function nextHTML() {
   const st = Core.steps(P), k = st.filter(x => P.done[x.id]).length, t = nextStep();
   return `<p>${k} sur ${st.length} étapes faites</p><div class="bar"><i style="width:${100 * k / st.length}%"></i></div>` + (t
-    ? `<h2>${esc(t.label)}</h2><p>${t.refs.length ? "À joindre dans Flow : " + esc(t.refs.join(", ")) : "Rien à joindre : cette image servira de référence"}</p><div class="row" style="margin-top:10px"><button class="main" id="bNext">${copied === t.id ? "Fait, copier la suivante" : "Copier le prompt"}</button>${copied === t.id ? `<button id="bAgain">Recopier</button>` : ""}<a href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener">Ouvrir Google Flow</a></div>`
+    ? `<h2>${esc(t.label)}</h2><p>${t.refs.length ? "À joindre dans Flow : " + esc(t.refs.join(", ")) : "Rien à joindre : cette image servira de référence"}</p><div class="row" style="margin-top:10px"><button class="main" id="bNext">${copied === t.id ? "Fait, copier la suivante" : "Copier le prompt"}</button>${copied === t.id ? `<button id="bAgain">Recopier</button>` : ""}<a href="https://flow.google.com/" target="_blank" rel="noopener">Ouvrir Google Flow</a></div>`
     : `<h2>Tout est généré</h2><p>Assemble les clips dans l'ordre, puis copie la légende en bas de page.</p>`);
 }
 function drawBoard() {

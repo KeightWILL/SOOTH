@@ -5,7 +5,7 @@
   "description": "Place les prompts de Créa Fruits TikTok dans Google Flow, scène après scène.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "storage", "scripting"],
-  "host_permissions": ["https://labs.google/*"],
+  "host_permissions": ["https://flow.google.com/*", "https://labs.google/*"],
   "background": { "service_worker": "background.js" },
   "side_panel": { "default_path": "panel.html" },
   "action": { "default_title": "Créa Fruits TikTok" }
