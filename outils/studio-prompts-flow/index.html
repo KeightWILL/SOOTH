@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio prompts Flow</title>
-<meta name="claude:search" content="Atelier de prompts pour créer des histoires vidéo verticales avec Google Flow. On écrit son idée, puis on avance du mood board aux personnages, aux décors, aux photos et aux vidéos. Chaque image validée devient une référence pour les prompts suivants, et chaque refus produit un prompt corrigé. Interface sombre rouge profond avec pellicule de plans. Aussi appelé générateur de prompts, storyboard IA, Nano Banana, Omni.">
+<meta name="claude:search" content="Atelier de prompts pour créer des histoires vidéo verticales avec Google Flow. On écrit son idée, on obtient tous les prompts prêts à copier en anglais, puis on avance du mood board aux personnages, aux décors, aux photos et aux vidéos. Chaque image validée devient une référence pour les prompts suivants, et chaque refus produit un prompt corrigé. Interface sombre rouge profond avec pellicule de plans. Aussi appelé générateur de prompts, storyboard IA, Nano Banana, Omni.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#240a11;--deep:#19060b;--panel:#35121b;--field:#1d080d;--line:#5d2935;--ink:#fff3ee;--soft:#dcb3ad;--hot:#ff6b57;--hotink:#2a0508;--ok:#a9ead0;--okink:#05261a}
@@ -62,7 +62,7 @@ details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer
 .shot{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:12px}
 .busy{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--deep);border-radius:12px;padding:10px 16px;font-weight:600}.busy button{border-color:#19060b55;margin-left:auto}.busy button:hover{background:#0001}
 #toast{position:fixed;left:50%;bottom:18px;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--deep);border-radius:12px;padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;font-weight:600}#toast button{border-color:#19060b55}
-.ver{white-space:pre-wrap;font-size:14px;max-height:180px;overflow:auto;background:var(--field);padding:12px;border-radius:8px}
+.ver{white-space:pre-wrap;font-size:14px;max-height:230px;overflow:auto;background:var(--field);padding:12px;border-radius:8px}
 @media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.prompt{min-height:240px}}
 </style>
 </head>
@@ -84,7 +84,7 @@ const STYLES={
  horror:['Horreur','Photorealistic horror, dim naturalistic light, muted palette, uneasy negative space, subtle film grain'],
  anim:['3D animée','Stylised 3D animated feature look, expressive rounded faces, soft global illumination, rich fabric textures, clean readable silhouettes'],
  anime:['Anime','Hand-drawn anime look, clean line art, cel shading, painted backgrounds, dramatic rim light']};
-const STEPS=[['histoire','Histoire'],['ambiance','Mood board'],['personnages','Personnages'],['decors','Décors'],['photos','Photos'],['videos','Vidéos']];
+const STEPS=[['histoire','Histoire'],['prompts','Prompts à coller'],['ambiance','Mood board'],['personnages','Personnages'],['decors','Décors'],['photos','Photos'],['videos','Vidéos']];
 const VIEWK={ambiance:['mood'],personnages:['face','body'],decors:['place'],photos:['photo'],videos:['video']};
 const FLAWS={image:['Le visage a changé','Mains ou doigts ratés','Mauvaise tenue','Mauvaise expression','Décor différent','Mauvais cadrage','Lumière ou couleurs','Rendu trop artificiel','Texte ou logo parasite','Personnage en trop'],
  video:['Le visage change en route','Mains ou corps déformés','Mauvaise action','Caméra non respectée','Mouvement trop rapide','Voix ou dialogue','Mauvais accent','Sous-titres ou musique ajoutés','Objet qui disparaît','Décor qui bouge']};
@@ -124,7 +124,7 @@ const real=()=>['drama','tele','noir','horror'].includes(p.style);
 function refs(k,e){const out=[],add=(rk,re,name,use)=>{const g=G(rk,re);if(g.status==='valid'&&g.asset)out.push({asset:g.asset,name,use})};
   const mood=()=>add('mood','','Mood board','use only its colour palette, light and grain. Do not copy its people, panels or layout');
   if(k==='face')mood();
-  if(k==='body'){const c=char(e);add('face',e,'Visage de '+c.name,`${c.name}'s face. Keep facial features, hair and skin tone exactly the same. Ignore the sheet layout and background`);mood()}
+  if(k==='body'){const c=char(e);add('face',e,'Visage de '+c.name,`${c.name}'s face. Keep facial features, hair or head shape and skin colour exactly the same. Ignore the sheet layout and background`);mood()}
   if(k==='place')mood();
   if(k==='photo'){const s=shot(e);for(const id of s.who){const c=char(id);if(!c)continue;
      add('face',id,'Visage de '+c.name,`${c.name}'s face. Keep facial features exactly the same. Ignore the sheet layout and background`);
@@ -135,103 +135,180 @@ function refs(k,e){const out=[],add=(rk,re,name,use)=>{const g=G(rk,re);if(g.sta
    mood()}
   if(k==='video'){const s=shot(e);add('photo',e,'Photo du plan '+(p.shots.indexOf(s)+1),'first frame')}
   return out}
-function build(k,e){const R=refs(k,e),rt=R.length?'REFERENCE IMAGES\n'+R.map((r,i)=>`Image ${i+1}: ${r.use}.`).join('\n')+'\n\n':'',ru=rules(isVideo(k)),rr=ru?'\n\nCONTINUITY RULES\n'+ru:'';
-  const st=`STYLE\n${styleTxt()}${real()?'\nAvoid: airbrushed skin, HDR, CGI sheen, stock-photo posing.':''}`;
-  if(k==='mood')return`Create one 16:9 cinematic mood board for a vertical short drama titled "${p.title||label(p)}": six clean photographic panels in a tidy 3 by 2 grid with thin even gaps.
+const toon=()=>!real();
+const LITERAL=()=>toon()?`
+Follow the identity text literally. If it describes a fruit, animal or object shape, the whole body is that shape, with its own face, arms and legs. It is a designed 3D or drawn character, never a human wearing a costume.`:'';
+const MATERIAL=()=>real()?`Real skin with visible pores, fine hairs and small asymmetries. Natural fabric weave, creases and wear. Practical light sources that make physical sense, with believable shadow falloff.
+Avoid: airbrushed skin, HDR look, CGI sheen, stock-photo posing, over-sharpened edges.`:`Appealing stylised design with clean, readable silhouettes. Tactile surfaces: visible skin or peel texture, fabric weave, stitching, soft subsurface glow. Expressive eyes with clear highlights and well-defined brows.
+Avoid: photoreal human skin, plastic toy look, flat lighting, muddy colours.`;
+const cast=cs=>cs.map((c,i)=>`Character ${i+1}: ${c.name}
+- Identity: ${c.lock}
+- Wardrobe: ${c.outfit}`).join('\n');
+function build(k,e){const R=refs(k,e),rt=R.length?'REFERENCE IMAGES (attached in this order)\n'+R.map((r,i)=>`Image ${i+1}: ${r.use}.`).join('\n')+'\n\n':'',ru=rules(isVideo(k)),rr=ru?'\n\nCONTINUITY RULES\n'+ru:'';
+  const st=`VISUAL STYLE
+${styleTxt()}
 
-STORY WORLD
-${p.logline||p.idea}
-
-PANELS
-1. Wide establishing view of the main location${p.places[0]?': '+p.places[0].lock:''}.
-2. The strongest dramatic moment, seen from behind or in silhouette.
-3. Extreme close-up of one meaningful object from the story.
-4. A second location or time of day${p.places[1]?': '+p.places[1].lock:''}.
-5. Wardrobe fabrics and textures of the characters.
-6. An empty frame that shows only the light, haze and colour palette.
-
-${st}${rr}
-
-All six panels share exactly the same palette, light quality and grain. ${CLEAN}`;
-  if(k==='face'){const c=char(e);return`${rt}Create one 16:9 character reference sheet of a single person, ${c.name}, on a plain neutral light-grey background with soft even studio light.
-
-IDENTITY
-${c.lock}
+MATERIALS AND RENDERING
+${MATERIAL()}`;
+  if(k==='mood'){const S=p.shots,at=[0,.35,.65,.99].map(q=>S[Math.min(S.length-1,Math.floor(q*S.length))]).filter((x,i,a)=>x&&x.start&&a.indexOf(x)===i);
+   return`TASK
+Create one 16:9 cinematic mood board for a vertical short drama. It sets the final look of the whole film: palette, light, atmosphere, textures and emotional tone. It must look like the art direction board of a professional production.
 
 LAYOUT
-Left half: one large front-facing head-and-shoulders portrait, neutral expression, eyes to camera.
-Right half: a tidy 3 by 2 grid of the same person at the same scale. Three-quarter view, strict profile, joy, anger, fear, tears.
+Six images in a tidy 3 by 2 grid, equal size, thin even gaps on a dark neutral background. Every panel is a finished film frame, not a sketch.
 
-It is the same person in every view: identical face shape, eye colour, nose, mouth, hairline, hair, skin tone, age and distinctive marks. Only the head angle and the expression change.
+PANELS
+1. Wide establishing view of the main location, empty: ${p.places[0]?.lock||'the main location of the story'}
+2. ${p.places[1]?'Wide establishing view of the second location, empty: '+p.places[1].lock:'The same location at another time of day, with a clearly different light mood.'}
+${[...at.map(x=>'Key story moment: '+x.start),...['The strongest dramatic moment, seen from behind.','Extreme close-up of one meaningful object.','Two characters facing each other in tension.','The final open question of the story, as one image.']].slice(0,4).map((x,i)=>(i+3)+'. '+x).join('\n')}
+
+CHARACTERS SEEN IN THE PANELS
+${cast(p.chars)||'No recognisable characters.'}
+Each character looks the same in every panel where it appears.${LITERAL()}
+
+${st}
+
+UNITY
+All six panels share exactly the same palette, contrast, light quality, lens character and grain, as if shot on the same day by the same cinematographer. Vary the shot sizes: wide, medium, close-up, detail.${rr}
+
+OUTPUT
+One 16:9 image. ${CLEAN}`}
+  if(k==='face'){const c=char(e);return`${rt}TASK
+Create one 16:9 character reference sheet showing a single character, ${c.name}. This sheet is the master identity reference for every later shot, so precision and consistency matter more than drama.
+
+IDENTITY (must be exact)
+${c.lock}${LITERAL()}
+
+LAYOUT
+Left half: one large front-facing portrait from the head to the upper chest, neutral relaxed expression, eyes looking straight into the camera, head upright.
+Right half: a tidy 3 by 2 grid of six smaller portraits of the same character, all at the same scale:
+1. Three-quarter view, neutral.
+2. Strict side profile, neutral.
+3. Joy: wide genuine smile, raised cheeks, bright eyes.
+4. Anger: lowered brows, tight jaw, hard stare.
+5. Fear: wide eyes, raised brows, parted lips.
+6. Sadness: wet eyes, trembling lower lip, inner brows raised.
+
+CONSISTENCY
+It is the same character in all seven portraits: identical face shape, eye shape and colour, nose, mouth, hair or head shape, skin colour and texture, apparent age. Every distinctive mark stays on the same side of the face and keeps the same size. Only the head angle and the expression change.
+
+BACKGROUND AND LIGHT
+Plain seamless light-grey studio background. Large soft key light from the upper left, gentle fill, soft shadow under the chin. No coloured light, so the true colours stay readable.
 
 ${st}${rr}
 
-Sharp focus on every face. ${CLEAN}`}
-  if(k==='body'){const c=char(e);return`${rt}Create one 16:9 full-body turnaround sheet of a single person, ${c.name}, on a plain neutral light-grey background with soft even studio light.
+OUTPUT
+One 16:9 image, razor-sharp focus on every face, even spacing, nothing cropped. ${CLEAN}`}
+  if(k==='body'){const c=char(e);return`${rt}TASK
+Create one 16:9 full-body turnaround sheet showing a single character, ${c.name}. This sheet is the master reference for body proportions and wardrobe in every later shot.
 
-IDENTITY
-${c.lock}
+IDENTITY (must match the face reference)
+${c.lock}${LITERAL()}
 
-OUTFIT
+WARDROBE (must be exact)
 ${c.outfit}
 
 LAYOUT
-Four full-body standing views side by side at the same scale, head to shoes visible, relaxed arms: front, three-quarter, profile, back. Below them, three small close-ups: the main garment texture, the shoes, the accessories.
+Top two thirds: four full-body standing views side by side, same scale, feet on the same ground line, from the top of the head to the soles of the shoes:
+1. Front view.
+2. Three-quarter view.
+3. Side profile.
+4. Back view.
+The pose is identical in all four: upright, relaxed arms slightly away from the body, neutral expression.
+Bottom third: three detail close-ups in a row:
+1. The main garment, showing fabric and stitching.
+2. The shoes.
+3. The accessories, exactly as worn.
 
-The face, hair, body proportions and every garment stay identical in all views. Anatomically correct hands with clean finger separation.
+CONSISTENCY
+Face, hair or head shape, height, body proportions, garment colours, garment lengths and accessories stay identical in every view. Accessories worn on the left stay on the left, also when seen from behind. Hands are complete and cleanly formed, with clearly separated fingers.
+
+BACKGROUND AND LIGHT
+Plain seamless light-grey studio background, soft even light, small contact shadow under the feet. No coloured light, so the true colours stay readable.
 
 ${st}${rr}
 
-${CLEAN}`}
-  if(k==='place'){const c=place(e);return`${rt}Create one vertical 9:16 photograph of an empty location with nobody in it: ${c.name}.
+OUTPUT
+One 16:9 image, sharp from head to toe, nothing cropped. ${CLEAN}`}
+  if(k==='place'){const c=place(e);return`${rt}TASK
+Create one vertical 9:16 image of an empty film location. This image is the master reference for the set: every later shot must be able to take place inside it.
 
-LOCATION
+LOCATION (must be exact)
 ${c.lock}
 
 COMPOSITION
-Wide 24mm view from eye level, straight verticals. The entrance, the main furniture and the light source are all clearly visible, with open floor where actors can stand.
+Wide 24mm lens at eye level, camera about four metres from the back wall or main background element, straight verticals. Show clearly what stands on the left, on the right and at the back. Foreground, middle ground and background are all readable. Keep an open area of floor or ground in the lower centre where two characters can stand and move.
+
+LIGHT
+Follow the light source and direction described above. One dominant source, soft bounce from the floor and walls, shadows that all fall in the same direction. Slight atmospheric depth, details still visible in the shadows.
+
+SET DRESSING
+A few believable signs of daily life that fit the place, tidy enough to stay readable behind actors. Furniture and large objects have clear, simple positions.
 
 ${st}${rr}
 
-One single full-bleed image, no people, no collage. ${CLEAN}`}
-  if(k==='photo'){const s=shot(e),cs=s.who.map(char).filter(Boolean),pl=place(s.place);return`${rt}Create one single vertical 9:16 film frame.
+OUTPUT
+One single full-bleed vertical 9:16 image. The place is completely empty: no people, no characters, no silhouettes. No collage. ${CLEAN}`}
+  if(k==='photo'){const s=shot(e),cs=s.who.map(char).filter(Boolean),pl=place(s.place);return`${rt}TASK
+Create one single vertical 9:16 film frame. It is the exact first frame of a ${s.dur}-second video clip, so every pose must be ready to move.
 
 MOMENT
 ${s.start}
 
-CHARACTERS
-${cs.map(c=>`${c.name}: ${c.lock} Wearing: ${c.outfit}`).join('\n')||'Nobody is visible.'}
-${cs.length>1?`Exactly ${cs.length} people are in frame, each clearly different in face, hair and clothing.`:cs.length?'This is the only person in frame.':''}
+CHARACTERS IN FRAME
+${cast(cs)||'No character is visible.'}
+${cs.length>1?`Exactly ${cs.length} characters are in frame. Keep them clearly different in shape, face, colours and clothing. Never merge or swap their features.`:cs.length?'This is the only character in frame.':''}${cs.length?LITERAL():''}
 
 LOCATION
-${pl?pl.name+'. '+pl.lock:'As described in the moment.'}
+${pl?pl.lock:'As described in the moment.'}
+Keep the furniture, background elements and light direction in the same positions as in the location reference.
 
-CAMERA
-${s.camera} Frame it for the first instant of the movement, before the action begins. Keep faces above the lower quarter of the frame.
+CAMERA AND COMPOSITION
+${s.camera} Show the starting framing of that move, before any movement begins. Compose for a phone screen: the main face or action sits in the upper-middle area, and the lower quarter stays free of important details because app captions cover it. Clear separation between subject and background.
+
+PERFORMANCE
+The emotion reads at first glance through the eyes, brows, mouth and hands. The gaze goes exactly where the moment says. The body weight is believable and the feet or seat are firmly in contact with the ground.
+${s.tone?'Emotional tone of the scene: '+s.tone:''}
+
+LIGHT
+Motivated by the location's own light source. The light wraps the characters in the same direction as the background, with matching colour temperature and natural contact shadows.
 
 ${st}${rr}
 
-Anatomically correct hands. One full-bleed image, no collage, no split screen. ${CLEAN}`}
-  const s=shot(e),sp=char(s.speaker),n=s.who.map(char).filter(Boolean).map(c=>c.name).join(' and ');
-  return`Use the provided image as the exact first frame. One continuous ${s.dur}-second vertical 9:16 shot, no cuts.
+OUTPUT
+One full-bleed vertical 9:16 image. Hands complete and cleanly formed, objects held in a physically believable way. No collage, no split screen, no border. ${CLEAN}`}
+  const s=shot(e),sp=char(s.speaker),cs=s.who.map(char).filter(Boolean),n=cs.map(c=>c.name).join(' and ');
+  return`TASK
+Animate the provided image. Use it as the exact first frame. One continuous vertical 9:16 shot of ${s.dur} seconds, with no cuts and no transitions.
 
 CAMERA
-${s.camera}
+${s.camera} One single camera move, steady and smooth from start to end, at constant speed.
 
-ACTION
-${s.action}
+ACTION AND TIMING
+${p.shots[0]===s?`0 to ${s.dur-1} seconds: the action starts on the very first frame, with no waiting. ${s.action}`:`0 to 1 second: hold the opening pose with small living details such as breathing, a blink and a slight weight shift.
+1 to ${s.dur-1} seconds: ${s.action}`}
+Last second: the movement settles and the final expression holds, so the clip can be cut cleanly.
+The movement has natural weight, anticipation and follow-through. Nothing teleports, appears or disappears.
+
+PERFORMANCE
+Emotion is carried by the eyes and brows first, then by the body. ${s.tone?'Mood: '+s.tone:''}
 
 ${s.line?`DIALOGUE
-${sp?sp.name:'The speaker'} says in ${LANGS[p.lang]||p.lang}, ${s.tone||'natural tone'}: "${s.line}"
-Only ${sp?sp.name:'the speaker'} speaks. Accurate lip sync.`:'DIALOGUE\nNo dialogue. Mouths stay closed.'}
+${sp?sp.name:'The speaker'} says in ${LANGS[p.lang]||p.lang}, with a natural native accent: "${s.line}"
+Delivery: ${s.tone||'natural and conversational.'}
+Only ${sp?sp.name:'the speaker'} speaks. Lip movements match every word. Everyone else keeps their mouth closed and reacts silently. The line is said once and finishes before the clip ends.`:'DIALOGUE\nNo dialogue. All mouths stay closed. The story is told through looks and gestures.'}
 
 SOUND
-${s.sound||'Natural room tone only.'} No music.
+${(s.sound||'Natural room tone only').replace(/[.\s]*$/,'.')} The sounds are synchronised with the visible action. No music.
+
+WHO IS IN THE SHOT
+${cast(cs)||'No character is visible.'}${cs.length?LITERAL():''}
 
 CONTINUITY
-Keep ${n?`the faces, hair and clothing of ${n}`:'every object'}, the room, the light direction and the colours identical to the first frame from start to end. Natural human timing.${rr}
+Keep ${n?`the face, body shape, colours, clothing and accessories of ${n}`:'every object'} identical to the first frame for the whole clip. The location, object positions, light direction, colours and visual style never change.${rr}
 
-No subtitles, no on-screen text, no extra people.`}
+OUTPUT
+One uninterrupted ${s.dur}-second shot. No subtitles, no on-screen text, no logo, no extra characters.`}
 const promptOf=(k,e)=>G(k,e).custom||build(k,e);
 const missing=(k,e)=>{const m=[],ok=(a,b)=>G(a,b).status==='valid',g0=G(k,e);
   if(g0.custom&&k!=='video'&&g0.sig!==undefined&&g0.sig!==sig(k,e))m.push('Tes images validées ont changé depuis ce prompt : clique sur « Revenir au prompt automatique ».');
@@ -264,7 +341,7 @@ Return {"title":French,"logline":French, 1-2 sentences,"theme":French, short,"dr
 Make characters visually very different from one another. ${JS}`);
   if(!r)return;for(const k of['title','logline','theme','drama'])q[k]=str(r[k]);q.hooks=arr(r.hooks).map(h=>str(h)).filter(Boolean).slice(0,3);q.hook=q.hooks[0]||'';q.styleLock=str(r.styleLock)||q.styleLock;
   q.chars=arr(r.chars).slice(0,4).map(c=>({id:rid(),name:str(c.name,60)||'Personnage',role:str(c.role,200),lock:str(c.lock),outfit:str(c.outfit)}));
-  q.places=arr(r.places).slice(0,3).map(c=>({id:rid(),name:str(c.name,80)||'Décor',lock:str(c.lock)}));q.shots=[];keep(q)}
+  q.places=arr(r.places).slice(0,3).map(c=>({id:rid(),name:str(c.name,80)||'Décor',lock:str(c.lock)}));q.shots=[];keep(q);if(p===q)await makeShots()}
 function keep(q){q.at=Date.now();dirty.add('projects/'+q.id);if(!projects.includes(q))projects.unshift(q);flush();render()}
 async function makeShots(){const q=p,n=Math.max(2,Math.round(q.total/q.clip)),r=await ask('shots','Je découpe l’histoire en '+n+' plans',`You are a director of viral vertical short dramas. Cut this story into exactly ${n} shots of at most ${q.clip} seconds, each one generated separately from a still first frame.
 STORY: ${ctx()}
@@ -274,7 +351,7 @@ Rules: shot 1 delivers the chosen hook within 2 seconds. Every shot adds new inf
 Return {"shots":[{"title":French, 2-5 words,"beat":French, what the viewer learns or feels,"dur":one of 4,6,8,10,"place":exact place name,"who":[exact character names visible],"start":English 30-50 words, the frozen first frame: positions left/right, distance to furniture, pose, gaze, expression, props,"action":English, what moves after that frame, in order, ending with the final position,"camera":English: shot size, lens, angle, one named movement with speed,"speaker":exact name or "","line":dialogue in ${q.lang} or "","tone":English, how it is said,"sound":English, ambience and one sound effect}]}. ${JS}`);
   if(!r)return;const by=(l,n)=>l.find(c=>c.name.toLowerCase()===str(n).toLowerCase())?.id||'';
   const S=arr(r.shots).slice(0,24).map(s=>({id:rid(),title:str(s.title,80)||'Plan',beat:str(s.beat),dur:[4,6,8,10].includes(+s.dur)?+s.dur:q.clip,place:by(q.places,s.place),who:arr(s.who).map(n=>by(q.chars,n)).filter(Boolean),start:str(s.start),action:str(s.action),camera:str(s.camera),speaker:by(q.chars,s.speaker),line:str(s.line,300),tone:str(s.tone,200),sound:str(s.sound,400)}));
-  if(!S.length)return toast('Aucun plan reçu. Relance.');q.shots=S;keep(q)}
+  if(!S.length)return toast('Aucun plan reçu. Relance.');q.shots=S;if(p===q){view='prompts';history.replaceState(null,'','#prompts');scrollTo(0,0)}keep(q)}
 async function blobs(list){const out=[];for(const r of list){try{const b=await(await fetch('/_blob/'+r.asset)).blob();if(b.type.startsWith('image/'))out.push({...r,blob:b})}catch{}}return out}
 const entOf=(k,e)=>k==='face'||k==='body'?char(e):k==='place'?place(e):k==='mood'?null:shot(e);
 const nameOf=(k,e)=>{const x=entOf(k,e);return k==='mood'?'Mood board':k==='face'?'Visage de '+x.name:k==='body'?'Tenue de '+x.name:k==='place'?x.name:'Plan '+(p.shots.indexOf(x)+1)+' : '+x.title};
@@ -286,12 +363,13 @@ async function validate(k,e){const key=gk(k,e),pd=pend[key];if(!pd)return;const 
   if(p!==q)return;
   const used=promptOf(k,e);setG(k,e,{status:'valid',asset:up.id,used,fix:null});delete pend[key];delete drafts[key];if(old)assets.delete(old).catch(()=>{});flush();render();
   if(isVideo(k)){toast('Plan validé.');return}
-  const x=entOf(k,e),img=[pd.main];let r;
+  const x=entOf(k,e),img=[pd.main];let r;if(k==='photo')sel.videos='video-'+e;
   if(k==='photo'){r=await ask(key,'Je regarde ta photo et j’écris le prompt vidéo',`This image is the approved first frame of a ${x.dur}-second vertical shot. Write the best image-to-video prompt for Google Omni Flash 1.2, in English, based on what is REALLY visible in the image (positions, hands, gaze, props), so nothing contradicts it.
 SHOT PLAN: ${JSON.stringify({action:x.action,camera:x.camera,speaker:char(x.speaker)?.name||'',line:x.line,dialogueLanguage:LANGS[p.lang]||p.lang,tone:x.tone,sound:x.sound,duration:x.dur})}
 STORY: ${ctx()}
 PERMANENT RULES: ${rules(true)||'none'}
-Structure with these plain headings: opening sentence saying the provided image is the exact first frame of one continuous ${x.dur}-second 9:16 shot with no cuts; CAMERA; ACTION with rough timing that fits the duration; DIALOGUE (quote the line word for word in its language, name who speaks, others keep mouths closed); SOUND (no music); CONTINUITY (identify each person by what is visible, list what must stay identical). End with: No subtitles, no on-screen text, no extra people. Do not re-describe static details beyond what identifies people. One main action only.
+BASE PROMPT: ${JSON.stringify(build('video',e))}
+Rewrite the base prompt so it fits the image. Keep its headings (TASK, CAMERA, ACTION AND TIMING, PERFORMANCE, DIALOGUE, SOUND, WHO IS IN THE SHOT, CONTINUITY, OUTPUT) and its level of detail: 300 to 450 words, precise and concrete, entirely in English except the quoted dialogue, which stays word for word in its language. Give the action second by second within ${x.dur} seconds. In WHO IS IN THE SHOT, identify each character by what is visible and where they are in frame. One main action only.
 Return {"prompt":string}. ${JS}`,img);
     if(p===q&&str(r?.prompt,6000)){setG('video',e,{custom:str(r.prompt,6000),auto:true});flush();render();toast('Photo validée. Le prompt vidéo est prêt.')}return}
   const what={mood:'the colour palette with concrete colours, light quality and direction, contrast, lens feel and grain. 40-60 words. Do not mention people or panels',face:`the permanent physical identity of ${x?.name}: apparent age, skin tone, face shape, eyes, brows, nose, mouth, hairline, hair, distinctive marks with left or right side. 60-90 words. No clothing, no emotion`,body:`the complete outfit of ${x?.name}: each garment with exact colour, material and fit, shoes, accessories and where they are worn. 40-60 words. No face description`,place:'the location: architecture, fixed furniture and its position left, right or back, materials, colours, light source and direction. 60-90 words. No people'}[k];
@@ -311,7 +389,7 @@ DEFECTS TICKED: ${JSON.stringify(d.flaws||[])}
 PROMPT USED: ${JSON.stringify(cur)}
 ${shots.length?`IMAGES: the first ${shots.length} ${v?'are frames of the failed clip in time order':'is the failed image'}.`:'No failed result was supplied.'} ${got.length?'Then come the approved references: '+got.map(x=>x.name+' = '+x.use).join('; ')+'.':''}
 EARLIER ATTEMPTS THAT FAILED: ${JSON.stringify(arr(g.history).slice(-4).map(h=>h.note))}
-Method: find the defect${shots.length?' in the image and compare it with the references':''}; locate the sentence that is missing, vague or contradictory; change that part and leave everything that works word for word. Put the corrected point early and state it positively and concretely (what must be seen, where, how). Never pile up negatives. Keep the reference image numbering and headings. ${v?'If the action does not fit the duration, simplify it. Keep the dialogue unless the author changes it.':''}
+Method: find the defect${shots.length?' in the image and compare it with the references':''}; locate the sentence that is missing, vague or contradictory; change that part and leave everything that works word for word. Put the corrected point early and state it positively and concretely (what must be seen, where, how). Never pile up negatives. Keep the reference image numbering, all headings and the full length and detail of the prompt; never summarise it. Write it entirely in English, except quoted dialogue. ${v?'If the action does not fit the duration, simplify it. Keep the dialogue unless the author changes it.':''}
 Return {"diagnosis":French, 1-2 simple sentences: what failed and what you changed,"prompt":the full corrected English prompt,${v?'':'"edit":a short English instruction to retouch the failed image itself: one precise change, then "Keep everything else identical: face, pose, camera angle, light and background. Change nothing else.",  "best":"edit" if the image is good except for one local defect, else "redo",'}"rule":a short English rule that prevents this defect in ALL later ${v?'clips':'images'} of the project, or "" if it only concerns this one,"ruleFr":the same rule in French or ""}. ${JS}`,imgs);
   const np=str(r?.prompt,8000);if(!np||p!==q)return;
   const note=[d.text,...(d.flaws||[])].filter(Boolean).join(' · ')||'Défaut trouvé sur l’image';
@@ -341,17 +419,20 @@ function vStory(){const sum=p.shots.reduce((a,s)=>a+s.dur,0);return`
 <div class="head"><div><h2>${esc(p.title||'Raconte ton histoire')}</h2><p class="soft">${p.title?esc(p.logline):'Écris ton idée comme elle vient : personnages, lieu, drama, détails. L’IA complète ce qui manque.'}</p></div></div>
 <section class="box">${inp('idea','Ton idée',p.idea,{rows:6,ph:'Ex. : Une femme de ménage découvre dans le manoir où elle travaille une photo d’elle enfant…'})}
 <div class="three">${inp('style','Style',p.style,{opts:Object.entries(STYLES).map(([k,v])=>[k,v[0]])})}${inp('lang','Langue des dialogues',p.lang,{opts:Object.keys(LANGS).map(l=>[l,l[0].toUpperCase()+l.slice(1)])})}${inp('total','Durée de l’histoire',p.total,{opts:[[30,'30 s'],[45,'45 s'],[70,'1 min 10'],[90,'1 min 30'],[120,'2 min']]})}${inp('clip','Durée max. d’un clip',p.clip,{opts:[4,6,8,10].map(n=>[n,n+' s'])})}</div>
-<div class="row">${btn('ctx',p.chars.length?(armed==='ctx'?'Confirmer : tout remplacer':'Refaire le contexte'):'Créer le contexte',p.chars.length&&armed!=='ctx'?'':'hot',busy.ctx||!p.idea.trim()?'disabled':'')}${!p.idea?btn('ex','Essayer avec un exemple'):''}<span class="soft small">${armed==='ctx'?'Personnages, décors et plans seront remplacés.':p.total<60?'TikTok ne rémunère que les vidéos d’une minute ou plus.':''}</span></div></section>
+<div class="row">${btn('ctx',p.chars.length?(armed==='ctx'?'Confirmer : tout remplacer':'Refaire le contexte'):'Créer mon histoire et mes prompts',p.chars.length&&armed!=='ctx'?'':'hot',busy.ctx||!p.idea.trim()?'disabled':'')}${!p.idea?btn('ex','Essayer avec un exemple'):''}<span class="soft small">${armed==='ctx'?'Personnages, décors et plans seront remplacés.':p.total<60?'TikTok ne rémunère que les vidéos d’une minute ou plus.':''}</span></div></section>
 ${p.hooks.length?`<section class="box"><h3>Choisis ton hook</h3><div class="hooks">${p.hooks.map((h,i)=>btn('hook:'+i,esc(h),'',`aria-pressed="${h===p.hook}"`)).join('')}</div>${inp('hook','Hook retenu, modifiable',p.hook,{rows:2})}
 <div class="two">${inp('title','Titre',p.title)}${inp('theme','Thématique',p.theme)}${inp('logline','Résumé',p.logline,{rows:3})}${inp('drama','Drama et retournement',p.drama,{rows:3})}</div>
 <div class="row">${btn('shots',p.shots.length?(armed==='shots'?'Confirmer : remplacer les plans':'Refaire le découpage'):'Découper en plans',p.shots.length&&armed!=='shots'?'':'hot',busy.shots?'disabled':'')}</div></section>`:''}
-${p.shots.length?`<section class="box"><div class="head"><h3>${p.shots.length} plans, ${sum} secondes</h3>${btn('go:ambiance','Passer au mood board','hot')}</div>${p.shots.map((s,i)=>`<div class="shot"><div class="head"><div><h3>${i+1}. ${esc(s.title)}</h3><p class="soft">${esc(s.beat)}</p></div><div class="row">${btn('up:'+s.id,'Monter','link',i?'':'disabled')}${kill('delshot:'+s.id,'Supprimer')}</div></div>
+${p.shots.length?`<section class="box"><div class="head"><h3>${p.shots.length} plans, ${sum} secondes</h3>${btn('go:prompts','Voir mes prompts à coller','hot')}</div>${p.shots.map((s,i)=>`<div class="shot"><div class="head"><div><h3>${i+1}. ${esc(s.title)}</h3><p class="soft">${esc(s.beat)}</p></div><div class="row">${btn('up:'+s.id,'Monter','link',i?'':'disabled')}${kill('delshot:'+s.id,'Supprimer')}</div></div>
 <details id="d-${s.id}"><summary>Modifier ce plan</summary>${shotForm(s)}</details></div>`).join('')}<div class="row">${btn('addshot','Ajouter un plan')}</div></section>`:''}
 ${p.rules.length?`<section class="box"><h3>Ce que l’outil a appris de tes corrections</h3><p class="soft">Ces règles sont ajoutées à tous les prompts suivants de cette histoire.</p>${p.rules.map(r=>`<div class="row"><span style="flex:1 1 260px">${esc(r.fr||r.text)} <span class="soft small">(${r.scope==='video'?'vidéos':'images'})</span></span>${btn('delrule:'+r.id,'Retirer','link')}</div>`).join('')}</section>`:''}
 ${projects.some(q=>q.id===p.id)?`<div>${kill('delproj','Supprimer cette histoire')}</div>`:''}`}
 const shotForm=s=>`<div class="three">${inp(`shots.${s.id}.title`,'Titre',s.title)}${inp(`shots.${s.id}.dur`,'Durée',s.dur,{opts:[4,6,8,10].map(n=>[n,n+' s'])})}${inp(`shots.${s.id}.place`,'Décor',s.place,{opts:[['','Aucun'],...p.places.map(c=>[c.id,c.name])]})}${inp(`shots.${s.id}.speaker`,'Qui parle',s.speaker,{opts:[['','Personne'],...p.chars.map(c=>[c.id,c.name])]})}</div>
 <div><p class="small" style="font-weight:600;margin-bottom:6px">Personnages visibles</p><div class="chips">${p.chars.map(c=>btn(`who:${s.id}:${c.id}`,esc(c.name),'',`aria-pressed="${s.who.includes(c.id)}"`)).join('')}</div></div>
 <div class="two">${inp(`shots.${s.id}.start`,'Image de départ (anglais)',s.start,{rows:4})}${inp(`shots.${s.id}.action`,'Action (anglais)',s.action,{rows:4})}${inp(`shots.${s.id}.camera`,'Caméra (anglais)',s.camera,{rows:3})}${inp(`shots.${s.id}.sound`,'Son (anglais)',s.sound,{rows:3})}${inp(`shots.${s.id}.line`,'Dialogue',s.line,{rows:2})}${inp(`shots.${s.id}.tone`,'Ton de la voix (anglais)',s.tone,{rows:2})}</div>`;
+const GROUPS=[['mood','Mood board','ambiance','Commence ici. Il fixe les couleurs et la lumière.'],['face,body','Personnages','personnages','Joins le mood board validé, puis le visage validé pour la tenue.'],['place','Décors','decors','Chaque lieu vide, pour qu’il ne change pas d’un plan à l’autre.'],['photo','Photos des plans','photos','Joins les fiches et le décor validés. Le prompt se précise à chaque validation.'],['video','Vidéos','videos','Pars de la photo validée de chaque plan.']];
+function vPrompts(){const all=GROUPS.flatMap(g=>items(g[2]));if(!p.chars.length&&!p.shots.length)return`<div class="head"><div><h2>Tes prompts à coller dans Flow</h2><p class="soft">Ils apparaîtront ici dès que ton histoire est créée.</p></div></div><div>${btn('go:histoire','Écrire mon histoire','hot')}</div>`;
+  return`<div class="head"><div><h2>${all.length} prompts à coller dans Flow</h2><p class="soft">Copie un prompt, colle-le dans Flow, puis valide ou corrige le résultat. Avance de haut en bas : chaque image validée rend la suite plus précise.</p></div></div>`+GROUPS.map(([,t,v,d])=>{const L=items(v);return L.length?`<section class="box"><div><h3>${t}</h3><p class="soft">${d}</p></div>${L.map(([k,e])=>{const g=G(k,e),R=refs(k,e);return`<div class="shot"><div class="head"><div><h3><span class="dot ${g.status}"></span>${esc(nameOf(k,e))}</h3><p class="set">${settings(k).map(([,b])=>`<b>${b}</b>`).join('')}${k==='video'?`<b>${shot(e).dur} s</b>`:''}<span>${{valid:'Validé',retry:'Corrigé, à retester'}[g.status]||'À générer'}</span></p></div><div class="row">${btn(`cp:${k}:${e}`,'Copier',g.status==='valid'?'':'hot',`aria-label="Copier le prompt, ${esc(nameOf(k,e))}"`)}${btn(`work:${k}:${e}`,'Valider ou corriger')}</div></div>${R.length?`<p class="soft small">À joindre, dans l’ordre : ${R.map((r,i)=>(i+1)+'. '+esc(r.name)).join(', ')}</p>`:''}<div class="ver" tabindex="0">${esc(promptOf(k,e))}</div></div>`}).join('')}</section>`:''}).join('')}
 const TITLES={ambiance:['Mood board','Il fixe les couleurs et la lumière de toute l’histoire.'],personnages:['Personnages','Deux planches par personnage : le visage avec ses expressions, puis la tenue sous tous les angles.'],decors:['Décors','Chaque lieu est photographié vide, pour rester identique d’un plan à l’autre.'],photos:['Photos des plans','L’image de départ de chaque clip, construite avec tes références validées.'],videos:['Vidéos','L’outil anime la photo que tu as validée.']};
 function vGen(){const L=items(view),c=cur(),[t,d]=TITLES[view];
   const head=`<div class="head"><div><h2>${t}</h2><p class="soft">${d}</p></div>${view==='personnages'?btn('addchar','Ajouter un personnage'):view==='decors'?btn('addplace','Ajouter un décor'):''}</div>`;
@@ -382,7 +463,7 @@ function render(){const a=document.activeElement,id=a?.id,s=a?.selectionStart,z=
   $('pick').innerHTML=(projects.includes(p)?'':`<option value="">Nouvelle histoire</option>`)+projects.map(q=>`<option value="${esc(q.id)}"${q===p?' selected':''}>${esc(label(q))}</option>`).join('');
   $('film').innerHTML=p.shots.length?p.shots.map((x,i)=>{const v=G('video',x.id),f=G('photo',x.id),as=v.asset&&v.status==='valid'?v.asset:f.status==='valid'?f.asset:'';return`<button data-a="film:${x.id}" class="${v.status==='valid'?'done':''}" aria-label="Plan ${i+1}, ${esc(x.title)}">${as?`<img src="/_blob/${esc(as)}" alt="">`:''}<span>${i+1}. ${esc(x.title)}</span></button>`}).join(''):'<p class="soft">Ta pellicule se remplira ici, plan par plan, avec tes images validées.</p>';
   $('nav').innerHTML=STEPS.map(([k,t])=>{const L=items(k),n=L.filter(y=>G(...y).status==='valid').length;return btn('go:'+k,t+(L.length?`<b>${n}/${L.length}</b>`:''),'',k===view?'aria-current="step"':'')}).join('');
-  $('main').innerHTML=(conn?`<div class="busy">${esc(conn)}</div>`:'')+busyBar()+(!ready?'<p class="soft">Je charge tes histoires…</p>':view==='histoire'?vStory():vGen());
+  $('main').innerHTML=(conn?`<div class="busy">${esc(conn)}</div>`:'')+busyBar()+(!ready?'<p class="soft">Je charge tes histoires…</p>':view==='histoire'?vStory():view==='prompts'?vPrompts():vGen());
   for(const d of op){const el=d&&$(d);if(el)el.open=true}if($('tabs'))$('tabs').scrollLeft=tx||0;$('film').scrollLeft=fx;
   const n=id&&$(id);if(n&&n!==document.activeElement){n.focus({preventScroll:true});try{if(s!=null)n.setSelectionRange(s,z)}catch{}}}
 let tt;function toast(m,b,fn){const t=$('toast');t.textContent=m;if(b){const x=document.createElement('button');x.textContent=b;x.onclick=()=>{t.hidden=true;fn()};t.append(x)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,b?9000:5000)}
@@ -413,6 +494,8 @@ async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(.
   case'delrule':p.rules=p.rules.filter(r=>r.id!==i);mark();render();break;
   case'delproj':{if(!sure())return;const id=p.id;await purge(swap());dirty.delete('projects/'+id);projects=projects.filter(q=>q.id!==id);db?.doc('projects/'+id).delete().catch(()=>{});p=projects[0]||blank();view='histoire';listen();render();break}
   case'copy':copy(promptOf(...c));break;
+  case'cp':copy(promptOf(i,j||''));break;
+  case'work':{const v=Object.keys(VIEWK).find(v=>VIEWK[v].includes(i));sel[v]=i+'-'+(j||'');go(v);scrollTo(0,0);break}
   case'copyedit':copy(G(...c).fix.edit);break;
   case'auto':setG(...c,{custom:'',auto:false});render();break;
   case'back':{const h=G(...c).history[i];setG(...c,{custom:h.prompt,fix:null});render();toast('Ancien prompt repris.');break}
@@ -445,7 +528,7 @@ async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?locati
   let first=true;const t=setTimeout(()=>{if(!ready){conn='Tes histoires tardent à charger. Vérifie ta connexion.';render()}},10000);
   db.collection('projects').onSnapshot(s=>{let ch=false;const ids=new Set();for(const d of s.docs){ids.add(d.id);const path='projects/'+d.id,ex=projects.find(q=>q.id===d.id);if(ex&&(dirty.has(path)||saving.has(path)||busy.ctx||busy.shots))continue;const v=norm(d.data(),d.id);if(!ex){projects.push(v);ch=true}else if(JSON.stringify(v)!==JSON.stringify(ex)&&v.at>ex.at){Object.assign(ex,v);ch=true}}
     if(s.metadata.fromCache&&!s.docs.length)return;clearTimeout(t);projects.sort((a,b)=>b.at-a.at);
-    if(first){first=false;ready=true;conn='';ch=true;const q=projects.find(x=>x.id===last)||projects[0];if(q&&!projects.includes(p)&&!p.idea){p=q;listen()}}
+    if(first){first=false;ready=true;conn='';ch=true;const q=projects.find(x=>x.id===last)||projects[0];if(q&&!projects.includes(p)&&!p.idea){p=q;listen();if(!location.hash&&!h?.view&&p.shots.length)view='prompts'}}
     if(ch)render()},()=>{clearTimeout(t);ready=true;conn='Connexion à tes histoires perdue. Recharge la page.';render()})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,sel,drafts,pid:p.id}));
 hot?.ready?hot.ready(start):start(hot?.data);
