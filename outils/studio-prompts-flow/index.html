@@ -94,8 +94,9 @@ const STYLES={
  anime:['Anime','Hand-drawn anime look, clean line art, cel shading, painted backgrounds, dramatic rim light']};
 const STEPS=[['histoire','Histoire'],['prompts','Prompts à coller'],['ambiance','Mood board'],['personnages','Personnages'],['decors','Décors'],['photos','Photos'],['videos','Vidéos']];
 const VIEWK={ambiance:['mood'],personnages:['face','body'],decors:['place'],photos:['photo'],videos:['video']};
-const FLAWS={image:['Le visage a changé','Mains ou doigts ratés','Mauvaise tenue','Mauvaise expression','Décor différent','Mauvais cadrage','Lumière ou couleurs','Rendu trop artificiel','Texte ou logo parasite','Personnage en trop'],
- video:['Le visage change en route','Mains ou corps déformés','Mauvaise action','Caméra non respectée','Mouvement trop rapide','Voix ou dialogue','Mauvais accent','Sous-titres ou musique ajoutés','Objet qui disparaît','Décor qui bouge']};
+const BLOCK='Bloqué par Google (droits d’auteur)';
+const FLAWS={image:[BLOCK,'Le visage a changé','Mains ou doigts ratés','Mauvaise tenue','Mauvaise expression','Décor différent','Mauvais cadrage','Lumière ou couleurs','Rendu trop artificiel','Texte ou logo parasite','Personnage en trop'],
+ video:[BLOCK,'Le visage change en route','Mains ou corps déformés','Mauvaise action','Caméra non respectée','Mouvement trop rapide','Voix ou dialogue','Mauvais accent','Sous-titres ou musique ajoutés','Objet qui disparaît','Décor qui bouge']};
 const LANGS={'français':'French','anglais':'English','espagnol':'Spanish','arabe':'Arabic','portugais':'Portuguese','italien':'Italian'};
 
 let db=null,assets=null,sample=null,maxImg=0,ready=false,conn='';
@@ -270,7 +271,7 @@ A few believable signs of daily life that fit the place, tidy enough to stay rea
 ${st}${rr}
 
 OUTPUT
-One single full-bleed vertical 9:16 image. The place is completely empty: no people, no characters, no silhouettes. No collage. ${CLEAN}`}
+Vehicles, shops and signs are generic original designs: no emblem on the cars, simple flat signs without illustration. One single full-bleed vertical 9:16 image. The place is completely empty: no people, no characters, no silhouettes. No collage. ${CLEAN}`}
   if(k==='photo'){const s=shot(e),cs=s.who.map(char).filter(Boolean),pl=place(s.place);return`${rt}TASK
 Create one single vertical 9:16 film frame. It is the exact first frame of a ${s.dur}-second video clip, so every pose must be ready to move.${s.broll?`
 This is a separate, standalone shot. It shows one single idea, understood in under one second. One clear subject dominates the frame and nothing competes with it.`:''}
@@ -302,7 +303,7 @@ Motivated by the location's own light source. The light wraps the characters in 
 ${st}${rr}
 
 OUTPUT
-One full-bleed vertical 9:16 image. Hands complete and cleanly formed, objects held in a physically believable way. No collage, no split screen, no border. ${CLEAN}`}
+Vehicles, signs, clothing and objects are generic original designs: smooth bonnet and plain grille without any emblem, simple flat signs without illustration. One full-bleed vertical 9:16 image. Hands complete and cleanly formed, objects held in a physically believable way. No collage, no split screen, no border. ${CLEAN}`}
   const s=shot(e),sp=char(s.speaker),cs=s.who.map(char).filter(Boolean),n=cs.map(c=>c.name).join(' and ');
   const E=els(s),z=endOf(s),em=s.wantEn&&wants(s)?`
 
@@ -469,8 +470,8 @@ WHAT THE AUTHOR WANTS SHOWN MORE IN THIS SCENE (top priority, apply it literally
 SHOT PLAN: ${JSON.stringify({start:x.start,action:x.action,camera:x.camera,speaker:char(x.speaker)?.name||'',line:x.line,dialogueLanguage:LANGS[p.lang]||p.lang,tone:x.tone,sound:x.sound,duration:x.dur})}
 STORY: ${ctx()}
 PERMANENT RULES: ${rules(true)||'none'}
-BASE PROMPT: ${JSON.stringify(build('video',e))}
-Rewrite the base prompt so it is based on what is REALLY visible in the images (positions, hands, gaze, props) and nothing contradicts them. Keep its headings, its reference image numbering if any, and its level of detail: 300 to 450 words, precise and concrete, entirely in English except the quoted dialogue, which stays word for word in its language. ${wants(x)?'Build the wanted emphasis into CAMERA and ACTION AND TIMING: say at which second it appears, where in the frame, how large, and how the camera or the light draws attention to it. Repeat it in the EMPHASIS section. If everything cannot fit in the duration, simplify the rest of the action, never the emphasis.':''} Give the action second by second within ${x.dur} seconds. In WHO IS IN THE SHOT, identify each character by what is visible and where they are in frame. One main action only.
+BASE PROMPT: ${JSON.stringify(G('video',e).tries?promptOf('video',e):build('video',e))}
+${G('video',e).tries?'The base prompt already contains corrections the author asked for: keep them all.\n':''}Rewrite the base prompt so it is based on what is REALLY visible in the images (positions, hands, gaze, props) and nothing contradicts them. Keep its headings, its reference image numbering if any, and its level of detail: 300 to 450 words, precise and concrete, entirely in English except the quoted dialogue, which stays word for word in its language. ${wants(x)?'Build the wanted emphasis into CAMERA and ACTION AND TIMING: say at which second it appears, where in the frame, how large, and how the camera or the light draws attention to it. Repeat it in the EMPHASIS section. If everything cannot fit in the duration, simplify the rest of the action, never the emphasis.':''} Give the action second by second within ${x.dur} seconds. In WHO IS IN THE SHOT, identify each character by what is visible and where they are in frame. One main action only.
 ${okp?'':`The first frame image is not approved yet, so also adapt its image prompt. CURRENT IMAGE PROMPT: ${JSON.stringify(promptOf('photo',e))} Keep all its headings, numbering and length; change only what the emphasis requires.
 `}Return {"prompt":string,"emphasis":English, 1-3 precise sentences describing what must be shown more, or "","details":[for each added photo, English 10-25 words describing the useful element: shape, material, colours]${okp?'':',"photoPrompt":string'}}. ${JS}`,imgs);
   const np=str(r?.prompt,24000);if(!np||p!==q||!shot(e))return;
@@ -485,23 +486,25 @@ async function addExtra(files,e){const x=shot(e),q=p;if(!x)return;if(!assets){to
     keep(q)}catch(z){toast(z?.code==='quota_or_state'?'Espace d’images plein : supprime une ancienne histoire.':'Cette photo ne s’est pas ajoutée. Réessaie en JPEG ou PNG.')}finally{delete busy.extra;render()}}
 const dropC=L=>dropX(L.map(c=>({extras:c?.refs})));
 const dropX=L=>{for(const x of L)for(const y of arr(x?.extras))assets?.delete(y.asset).catch(()=>{})};
-async function refuse(k,e){const key=gk(k,e),d=drafts[key]||{},pd=pend[key],q=p,v=isVideo(k),cur=promptOf(k,e),g=G(k,e);
+async function refuse(k,e){const blk=(drafts[gk(k,e)]?.flaws||[]).includes(BLOCK)||/fournisseurs de contenu tiers|third.party content provider/i.test(drafts[gk(k,e)]?.text||'');const key=gk(k,e),d=drafts[key]||{},pd=pend[key],q=p,v=isVideo(k),cur=promptOf(k,e),g=G(k,e);
   if(!d.text?.trim()&&!d.flaws?.length&&!pd){toast('Dis-moi ce qui ne va pas, ou dépose le résultat raté.');return}
   const shots=pd?pd.frames:[],rf=refs(k,e),got=await blobs(rf.slice(0,Math.max(0,maxImg-shots.length))),imgs=[...shots,...got.map(x=>x.blob)];
   if(p!==q)return;
   const r=await ask(key,'Je corrige le prompt',`You repair prompts for ${v?'Google Omni Flash 1.2 (image to video, the approved photo is the first frame)':'Google Nano Banana 3'}. The author tested the prompt below in Google Flow and refused the result.
-AUTHOR'S CORRECTION (top priority, apply it literally): ${JSON.stringify(d.text||'')}
+${blk?`THE GENERATOR BLOCKED THIS REQUEST: its filter finds a resemblance with content owned by a third party. The story and characters are meant to be original. ${v?'The start photo is the most frequent cause, since the clip copies it. ':''}Look closely at the images and the prompt for anything that looks like someone else's property: car emblem or badge, recognisable car model, crest-shaped or illustrated sign, logo, brand lettering, famous film or cartoon character design, real person. Genuinely replace each one with a plain, generic, original design. Do not reword a reference to a protected work so that it slips through: if something really copies an existing work, say so in the diagnosis and propose an original alternative.
+`:''}AUTHOR'S CORRECTION (top priority, apply it literally): ${JSON.stringify(d.text||'')}
 DEFECTS TICKED: ${JSON.stringify(d.flaws||[])}
 PROMPT USED: ${JSON.stringify(cur)}
 ${shots.length?`IMAGES: the first ${shots.length} ${v?'are frames of the failed clip in time order':'is the failed image'}.`:'No failed result was supplied.'} ${got.length?'Then come the approved references: '+got.map(x=>x.name+' = '+x.use).join('; ')+'.':''}
 EARLIER ATTEMPTS THAT FAILED: ${JSON.stringify(arr(g.history).slice(-4).map(h=>h.note))}
 Method: find the defect${shots.length?' in the image and compare it with the references':''}; locate the sentence that is missing, vague or contradictory; change that part and leave everything that works word for word. Put the corrected point early and state it positively and concretely (what must be seen, where, how). Never pile up negatives. Keep the reference image numbering, all headings and the full length and detail of the prompt; never summarise it. Write it entirely in English, except quoted dialogue. ${v?'If the action does not fit the duration, simplify it. Keep the dialogue unless the author changes it.':''}
-Return {"diagnosis":French, 1-2 simple sentences: what failed and what you changed,"prompt":the full corrected English prompt,${v?'':'"edit":a short English instruction to retouch the failed image itself: one precise change, then "Keep everything else identical: face, pose, camera angle, light and background. Change nothing else.",  "best":"edit" if the image is good except for one local defect, else "redo",'}"rule":a short English rule that prevents this defect in ALL later ${v?'clips':'images'} of the project, or "" if it only concerns this one,"ruleFr":the same rule in French or ""}. ${JS}`,imgs);
+Return {"diagnosis":French, 1-2 simple sentences: what failed and what you changed,"prompt":the full corrected English prompt,${v&&blk?'"photoEdit":a precise English instruction to retouch the start photo: name each resembling element, where it is, and the plain generic design that replaces it, then "Keep everything else identical. Change nothing else.", or "" if the photo contains nothing suspect,':''}${v?'':'"edit":a short English instruction to retouch the failed image itself: one precise change, then "Keep everything else identical: face, pose, camera angle, light and background. Change nothing else.",  "best":"edit" if the image is good except for one local defect, else "redo",'}"rule":a short English rule that prevents this defect in ALL later ${v?'clips':'images'} of the project, or "" if it only concerns this one,"ruleFr":the same rule in French or ""}. ${JS}`,imgs);
   const np=str(r?.prompt,24000);if(!np||p!==q)return;
   const note=[d.text,...(d.flaws||[])].filter(Boolean).join(' · ')||'Défaut trouvé sur l’image';
   setG(k,e,{status:'retry',tries:(g.tries||0)+1,custom:np,auto:false,history:[...arr(g.history),{prompt:cur,note,at:Date.now()}].slice(-15),fix:{diag:str(r.diagnosis),edit:!v&&pd?str(r.edit):'',best:r.best==='edit'&&pd?'edit':'redo'}});
+  const pe=v&&blk?str(r.photoEdit):'';if(pe)setG('photo',e,{status:'retry',fix:{diag:'La vidéo a été bloquée par Google. Cette photo contient un élément qui ressemble à une marque ou à une œuvre : retouche-la, puis valide la nouvelle version.',edit:pe,best:'edit'}});
   const rule=str(r.rule,600);if(rule&&!(k==='place'&&isAngle(e))&&!p.rules.some(x=>x.text===rule)){p.rules.push({id:rid(),text:rule,fr:str(r.ruleFr,600)||rule,scope:v?'video':'image',on:true});mark()}
-  delete drafts[key];delete pend[key];flush();render();toast('Prompt corrigé. Reteste-le dans Flow.')}
+  delete drafts[key];delete pend[key];flush();render();if(pe)toast('Commence par retoucher la photo du plan.','Voir la photo',()=>{sel.photos='photo-'+e;go('photos');scrollTo(0,0)});else toast('Prompt corrigé. Reteste-le dans Flow.')}
 
 /* ---- images ---- */
 function shrink(src,w,h){const m=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*m);c.height=Math.max(1,h*m);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.9))}
