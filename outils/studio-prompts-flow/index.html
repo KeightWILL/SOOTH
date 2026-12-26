@@ -34,6 +34,8 @@ textarea{resize:vertical;line-height:1.5}select option{background:var(--field)}
 .film span{position:relative;font-size:13px;line-height:1.2;padding:18px 6px 6px;text-align:left;background:linear-gradient(transparent,#19060bee 45%)}
 .film .done{border:2px solid var(--ok)}
 .tag{display:inline-block;font:600 13px/1.4 inherit;font-family:inherit;font-style:normal;background:var(--ink);color:var(--deep);border-radius:6px;padding:0 6px;vertical-align:2px}.film .tag{position:absolute;top:6px;left:6px;z-index:1}
+.ord{background:var(--deep);padding-top:10px;display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}.ord p{flex:1 1 220px;font-weight:600}.ord [aria-pressed=true]{background:var(--ink);color:var(--deep)}
+.film.on button{cursor:grab;border:2px dashed #b4606f}.film.on .from{border:3px solid var(--hot);translate:0 -5px}.film.on .to{border:3px solid var(--ok)}
 .film p{align-self:center;max-width:52ch}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
 nav button{flex:none;border:0;border-radius:0;border-bottom:3px solid transparent;min-height:52px;color:var(--soft)}
@@ -71,6 +73,7 @@ details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer
 <body>
 <header class="top g"><div class="bar"><h1>Studio prompts Flow</h1>
 <label class="sr" for="pick">Projet ouvert</label><select id="pick"></select><button id="newp">Nouvelle histoire</button></div></header>
+<div class="ord g" id="ord" hidden></div>
 <div class="film g" id="film" aria-label="Pellicule des plans"></div>
 <nav class="g" id="nav" aria-label="Étapes"></nav>
 <main class="g" id="main"></main>
@@ -108,7 +111,7 @@ const root=x=>x.broll&&shot(x.parent)||x,kids=i=>p.shots.filter(x=>x.broll&&x.pa
 const num=x=>p.shots.indexOf(x)+1;
 const shotName=x=>'Plan '+num(x);
 const BTYPES={auto:['Le plus utile pour la scène','the insert that best clarifies the scene or raises its tension'],object:['Gros plan sur un objet','an extreme close-up of one meaningful object'],hands:['Mains ou geste','a close-up of hands performing one precise gesture'],reaction:['Réaction d’un visage','a silent close-up reaction of one character'],place:['Détail ou ambiance du décor','an atmospheric detail of the location, without characters'],wide:['Plan large de situation','a wide shot that shows where everyone and everything is'],pov:['Vue subjective','a point-of-view shot, exactly what one character sees'],back:['Souvenir ou image mentale','a short visual memory or imagined image linked to what is being said']};
-let bf=null,af=null;
+let bf=null,af=null,ord=null;
 const VIEWS={reverse:['Contrechamp, vue opposée','the exact opposite viewpoint: the camera stands at the back of the place and looks toward where the original camera was'],left:['Depuis le côté gauche','a side viewpoint from the far left, looking across to the right'],right:['Depuis le côté droit','a side viewpoint from the far right, looking across to the left'],high:['Vue en hauteur','a high-angle viewpoint from above, looking down on the whole layout'],low:['Vue au ras du sol','a very low viewpoint near the ground, looking slightly up'],door:['Depuis l’entrée','the viewpoint of someone who has just stepped inside or arrived'],detail:['Coin ou détail du lieu','a closer view of one characteristic corner of the place'],out:['Depuis l’extérieur','the same place seen from outside, or from further away'],free:['Je décris moi-même','the viewpoint described by the author']};
 const els=x=>arr(x.extras).filter(y=>y.role!=='end'),endOf=x=>arr(x.extras).find(y=>y.role==='end');
 const wsig=x=>JSON.stringify([(x.want||'').trim(),arr(x.extras).map(y=>y.asset+y.role)]),wants=x=>!!((x.want||'').trim()||arr(x.extras).length),stale=x=>wsig(x)!==(x.wdone||'["",[]]');
@@ -126,7 +129,7 @@ function setG(k,e,patch){const id=gk(k,e);if(patch.custom)patch.sig=sig(k,e);gen
 const same=(a,b)=>JSON.stringify(a,Object.keys(a||{}).sort())===JSON.stringify(b,Object.keys(b||{}).sort())&&JSON.stringify(a)===JSON.stringify(b);
 function listen(){unsub?.();unsub=null;if(!db)return;const pid=p.id;
   unsub=db.collection('gens').where('pid','==',pid).onSnapshot(s=>{if(p.id!==pid)return;let ch=0;for(const d of s.docs){const path='gens/'+d.id;if(dirty.has(path)||saving.has(path)||d.metadata.hasPendingWrites)continue;const v=structuredClone(d.data());v.history=arr(v.history);if(!same(v,gens[d.id])){gens[d.id]=v;ch=1}}if(ch)render()},()=>{conn='Connexion perdue : recharge la page pour retrouver tes images.';render()})}
-function open(id){flush();bf=af=null;const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
+function open(id){flush();bf=af=ord=null;const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
 
 /* ---- prompts ---- */
 const styleTxt=()=>`${STYLES[p.style]?.[1]||''}. ${p.styleLock===STYLES[p.style]?.[1]?'':p.styleLock}`.trim();
@@ -378,6 +381,9 @@ Return {"shots":[{"title":French, 2-5 words,"beat":French, what the viewer learn
   if(!r)return;const by=(l,n)=>l.find(c=>c.name.toLowerCase()===str(n).toLowerCase())?.id||'';
   const S=arr(r.shots).slice(0,24).map(s=>({id:rid(),title:str(s.title,80)||'Plan',beat:str(s.beat),dur:[4,6,8,10].includes(+s.dur)?+s.dur:q.clip,place:by(q.places,s.place),who:arr(s.who).map(n=>by(q.chars,n)).filter(Boolean),start:str(s.start),action:str(s.action),camera:str(s.camera),speaker:by(q.chars,s.speaker),line:str(s.line,300),tone:str(s.tone,200),sound:str(s.sound,400)}));
   if(!S.length)return toast('Aucun plan reçu. Relance.');q.shots=S;if(p===q){view='prompts';history.replaceState(null,'','#prompts');scrollTo(0,0)}keep(q)}
+function reorder(a,b){const was=[...p.shots],A=was.findIndex(x=>x.id===a),B=was.findIndex(x=>x.id===b);if(ord)ord.from='';if(A<0||B<0||A===B){render();return}
+  const L=[...was],sw=ord?.op!=='move';if(sw)[L[A],L[B]]=[L[B],L[A]];else L.splice(B,0,L.splice(A,1)[0]);p.shots=L;const q=p;mark();render();
+  toast(sw?`Plans ${A+1} et ${B+1} échangés.`:`Le plan ${A+1} est maintenant le plan ${B+1}.`,'Annuler',()=>{const now=q.shots;q.shots=[...was.filter(x=>now.includes(x)),...now.filter(x=>!was.includes(x))];if(p===q)mark();render()})}
 async function makeAngles(){const q=p,f={...af},b=q.places.find(c=>c.id===f.base),blank=()=>({id:rid(),name:b?b.name+', autre angle':'Lieu à part',base:b?.id||'',lock:b?.lock||'',view:VIEWS[f.type][1]+'.'});let A;
   if(!sample)A=[blank()];else{const g=b&&G('place',b.id),got=g?.status==='valid'&&g.asset?await blobs([{asset:g.asset}]):[];if(p!==q)return;
     const r=await ask('angle','Je prépare le décor à part',`You are a production designer. Create exactly ${f.n} ${b?'new camera angle(s) of the SAME location':'new standalone location(s)'}, as empty sets, for a library kept apart from the story.
@@ -546,7 +552,9 @@ ${g.status==='valid'&&!pd?`<p class="soft">${v?'Ce plan est terminé.':''+(k==='
 </section></div>`}
 function render(){const a=document.activeElement,id=a?.id,s=a?.selectionStart,z=a?.selectionEnd,op=[...document.querySelectorAll('main details[open]')].map(d=>d.id),tx=$('tabs')?.scrollLeft,fx=$('film').scrollLeft;
   $('pick').innerHTML=(projects.includes(p)?'':`<option value="">Nouvelle histoire</option>`)+projects.map(q=>`<option value="${esc(q.id)}"${q===p?' selected':''}>${esc(label(q))}</option>`).join('');
-  $('film').innerHTML=p.shots.length?p.shots.map((x,i)=>{const v=G('video',x.id),f=G('photo',x.id),as=v.asset&&v.status==='valid'?v.asset:f.status==='valid'?f.asset:'';return`<button data-a="film:${x.id}" class="${v.status==='valid'?'done':''}" aria-label="${shotName(x)}${x.broll?', B-roll':''}, ${esc(x.title)}">${x.broll?'<i class="tag">B-roll</i>':''}${as?`<img src="/_blob/${esc(as)}" alt="">`:''}<span>${num(x)}. ${esc(x.title)}</span></button>`}).join(''):'<p class="soft">Ta pellicule se remplira ici, plan par plan, avec tes images validées.</p>';
+  const oz=p.shots.length>1;$('ord').hidden=!oz;if(!oz)ord=null;$('film').classList.toggle('on',!!ord);
+  $('ord').innerHTML=!oz?'':!ord?btn('ord','Changer l’ordre des plans'):`<p role="status">${ord.from&&shot(ord.from)?`Plan ${num(shot(ord.from))} choisi. Clique sur ${ord.op==='move'?'la place où le mettre':'le plan à échanger'}.`:`Clique sur un plan, puis sur ${ord.op==='move'?'sa nouvelle place':'un autre pour les échanger'}. Tu peux aussi le faire glisser.`}</p>${btn('op:swap','Échanger','',`aria-pressed="${ord.op!=='move'}"`)}${btn('op:move','Déplacer','',`aria-pressed="${ord.op==='move'}"`)}${btn('ordx','Terminer','hot')}`;
+  $('film').innerHTML=p.shots.length?p.shots.map((x,i)=>{const v=G('video',x.id),f=G('photo',x.id),as=v.asset&&v.status==='valid'?v.asset:f.status==='valid'?f.asset:'';return`<button data-a="film:${x.id}" ${ord?`draggable="true" aria-pressed="${ord.from===x.id}"`:''} class="${ord?.from===x.id?'from ':''}${v.status==='valid'?'done':''}" aria-label="${shotName(x)}${x.broll?', B-roll':''}, ${esc(x.title)}">${x.broll?'<i class="tag">B-roll</i>':''}${as?`<img src="/_blob/${esc(as)}" alt="">`:''}<span>${num(x)}. ${esc(x.title)}</span></button>`}).join(''):'<p class="soft">Ta pellicule se remplira ici, plan par plan, avec tes images validées.</p>';
   $('nav').innerHTML=STEPS.map(([k,t])=>{const L=items(k),n=L.filter(y=>G(...y).status==='valid').length;return btn('go:'+k,t+(L.length?`<b>${n}/${L.length}</b>`:''),'',k===view?'aria-current="step"':'')}).join('');
   $('main').innerHTML=(conn?`<div class="busy">${esc(conn)}</div>`:'')+busyBar()+(!ready?'<p class="soft">Je charge tes histoires…</p>':view==='histoire'?vStory():view==='prompts'?vPrompts():vGen());
   for(const d of op){const el=d&&$(d);if(el)el.open=true}if($('tabs'))$('tabs').scrollLeft=tx||0;$('film').scrollLeft=fx;
@@ -566,7 +574,11 @@ async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(.
   case'ctx':if(p.chars.length&&!sure())return;if(p.chars.length)await purge(swap().filter(g=>!isAngle(g[1])));dropX(p.shots);for(const x of p.shots)x.extras=[];makeContext();break;
   case'shots':if(p.shots.length&&!sure())return;if(p.shots.length)await purge(swap().filter(g=>g[0]==='photo'||g[0]==='video'));dropX(p.shots);for(const x of p.shots)x.extras=[];makeShots();break;
   case'hook':p.hook=p.hooks[i];mark();render();break;
-  case'film':sel.photos='photo-'+i;sel.videos='video-'+i;go(view==='videos'||G('photo',i).status==='valid'?'videos':'photos');break;
+  case'ord':ord={op:'swap',from:''};render();break;
+  case'ordx':ord=null;render();break;
+  case'op':ord.op=i;render();break;
+  case'film':if(ord){if(ord.from)reorder(ord.from,i);else{ord.from=i;render()}break}
+    sel.photos='photo-'+i;sel.videos='video-'+i;go(view==='videos'||G('photo',i).status==='valid'?'videos':'photos');break;
   case'sel':sel[view]=i;render();break;
   case'who':{const s=shot(i);s.who=s.who.includes(j)?s.who.filter(x=>x!==j):[...s.who,j];mark();render();break}
   case'up':case'dn':{const x=p.shots.findIndex(y=>y.id===i),y=x+(n==='up'?-1:1);if(x>=0&&p.shots[y]){[p.shots[x],p.shots[y]]=[p.shots[y],p.shots[x]];mark()}render();break}
@@ -613,7 +625,12 @@ document.addEventListener('input',e=>{const t=e.target,b=t.dataset?.b;
 document.addEventListener('change',e=>{if(e.target.id==='file')take(e.target.files[0],...cur());if(e.target.id==='file2')addExtra(e.target.files,cur()[1]);if(e.target.dataset?.role){const x=shot(cur()[1]);for(const y of x.extras)if(y.id===e.target.dataset.role)y.role=e.target.value;else if(e.target.value==='end')y.role='show';mark();render()}if(e.target.id==='pick'&&e.target.value)open(e.target.value)});
 document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^(image|video)\//.test(x.type));if(f&&VIEWK[view]&&cur()){e.preventDefault();take(f,...cur())}});
 for(const n of['dragover','dragleave','drop'])document.addEventListener(n,e=>{if(!e.dataTransfer)return;e.preventDefault();const pl=e.target.closest?.('#plus');$('plus')?.classList.toggle('over',n==='dragover'&&!!pl);$('drop')?.classList.toggle('over',n==='dragover'&&!pl);if(n==='drop'&&pl){addExtra(e.dataTransfer.files,cur()[1]);return}if(n==='drop'&&e.dataTransfer.files[0]&&VIEWK[view]&&cur())take(e.dataTransfer.files[0],...cur())});
-$('newp').onclick=()=>{flush();p=blank();sel={};listen();go('histoire');$('f-idea')?.focus()};
+{const F=$('film'),at=e=>e.target.closest?.('[data-a^="film:"]')?.dataset.a.slice(5);let g='';
+F.addEventListener('dragstart',e=>{g=ord&&at(e)||'';if(!g)return;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',g)});
+F.addEventListener('dragover',e=>{if(!g)return;const t=at(e);for(const b of F.children)b.classList.toggle('to',!!t&&t!==g&&b.dataset.a==='film:'+t);const r=F.getBoundingClientRect();if(e.clientX>r.right-60)F.scrollLeft+=14;else if(e.clientX<r.left+60)F.scrollLeft-=14});
+F.addEventListener('drop',e=>{const t=at(e),a=g;g='';if(a&&t){e.preventDefault();reorder(a,t)}});F.addEventListener('dragend',()=>{g='';for(const b of F.children)b.classList.remove('to')})}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ord){if(ord.from)ord.from='';else ord=null;render()}});
+$('newp').onclick=()=>{flush();p=blank();sel={};bf=af=ord=null;listen();go('histoire');$('f-idea')?.focus()};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view&&STEPS.some(s=>s[0]===h))go(h)});
 
 /* ---- démarrage ---- */
