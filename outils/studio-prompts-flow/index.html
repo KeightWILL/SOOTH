@@ -58,7 +58,8 @@ main{padding-block:28px 72px;display:grid;gap:24px}
 .drop.over{border-color:var(--ok)}.drop img,.drop video{max-width:100%;max-height:430px;border-radius:8px;display:block}.drop span{display:grid;gap:5px;max-width:32ch}
 .sr{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
 .drop:focus-within{outline:3px solid var(--ok)}
-.duo{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:12px;align-items:stretch}.side{display:grid;gap:10px;align-content:start}.ex{display:grid;gap:4px}.ex img{width:100%;height:110px;object-fit:cover;border-radius:10px}.ex select{font-size:16px;padding:8px 4px}.ex .link{min-height:44px;font-size:14px;line-height:1.25}.plus{min-height:150px;font-size:14px;padding:8px}.plus b{font-size:34px;line-height:1;font-weight:500;color:var(--hot)}.want{display:grid;gap:10px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:12px;align-items:stretch}.side{display:grid;gap:10px;align-content:start}.ex{display:grid;gap:4px}.ex img{width:100%;height:110px;object-fit:cover;border-radius:10px}.ex select{font-size:16px;padding:8px 4px}.ex .link{min-height:44px;font-size:14px;line-height:1.25}.cph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}.cph .ex img{height:150px}
+.plus{min-height:150px;font-size:14px;padding:8px}.plus b{font-size:34px;line-height:1;font-weight:500;color:var(--hot)}.want{display:grid;gap:10px}
 .chips{display:flex;gap:7px;flex-wrap:wrap}.chips button{padding:6px 12px;font-size:14px;font-weight:500}.chips [aria-pressed=true]{background:var(--hot);color:var(--hotink);border-color:var(--hot)}
 .fix{background:#4b1a25;border-radius:12px;padding:16px;display:grid;gap:12px}
 details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}details>*+*{margin-top:12px}
@@ -111,7 +112,7 @@ const root=x=>x.broll&&shot(x.parent)||x,kids=i=>p.shots.filter(x=>x.broll&&x.pa
 const num=x=>p.shots.indexOf(x)+1;
 const shotName=x=>'Plan '+num(x);
 const BTYPES={auto:['Le plus utile pour la scène','the insert that best clarifies the scene or raises its tension'],object:['Gros plan sur un objet','an extreme close-up of one meaningful object'],hands:['Mains ou geste','a close-up of hands performing one precise gesture'],reaction:['Réaction d’un visage','a silent close-up reaction of one character'],place:['Détail ou ambiance du décor','an atmospheric detail of the location, without characters'],wide:['Plan large de situation','a wide shot that shows where everyone and everything is'],pov:['Vue subjective','a point-of-view shot, exactly what one character sees'],back:['Souvenir ou image mentale','a short visual memory or imagined image linked to what is being said']};
-let bf=null,af=null,ord=null;
+let bf=null,af=null,ord=null,cf=null;
 const VIEWS={reverse:['Contrechamp, vue opposée','the exact opposite viewpoint: the camera stands at the back of the place and looks toward where the original camera was'],left:['Depuis le côté gauche','a side viewpoint from the far left, looking across to the right'],right:['Depuis le côté droit','a side viewpoint from the far right, looking across to the left'],high:['Vue en hauteur','a high-angle viewpoint from above, looking down on the whole layout'],low:['Vue au ras du sol','a very low viewpoint near the ground, looking slightly up'],door:['Depuis l’entrée','the viewpoint of someone who has just stepped inside or arrived'],detail:['Coin ou détail du lieu','a closer view of one characteristic corner of the place'],out:['Depuis l’extérieur','the same place seen from outside, or from further away'],free:['Je décris moi-même','the viewpoint described by the author']};
 const els=x=>arr(x.extras).filter(y=>y.role!=='end'),endOf=x=>arr(x.extras).find(y=>y.role==='end');
 const wsig=x=>JSON.stringify([(x.want||'').trim(),arr(x.extras).map(y=>y.asset+y.role)]),wants=x=>!!((x.want||'').trim()||arr(x.extras).length),stale=x=>wsig(x)!==(x.wdone||'["",[]]');
@@ -129,7 +130,7 @@ function setG(k,e,patch){const id=gk(k,e);if(patch.custom)patch.sig=sig(k,e);gen
 const same=(a,b)=>JSON.stringify(a,Object.keys(a||{}).sort())===JSON.stringify(b,Object.keys(b||{}).sort())&&JSON.stringify(a)===JSON.stringify(b);
 function listen(){unsub?.();unsub=null;if(!db)return;const pid=p.id;
   unsub=db.collection('gens').where('pid','==',pid).onSnapshot(s=>{if(p.id!==pid)return;let ch=0;for(const d of s.docs){const path='gens/'+d.id;if(dirty.has(path)||saving.has(path)||d.metadata.hasPendingWrites)continue;const v=structuredClone(d.data());v.history=arr(v.history);if(!same(v,gens[d.id])){gens[d.id]=v;ch=1}}if(ch)render()},()=>{conn='Connexion perdue : recharge la page pour retrouver tes images.';render()})}
-function open(id){flush();bf=af=ord=null;const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
+function open(id){flush();bf=af=ord=cf=null;const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
 
 /* ---- prompts ---- */
 const styleTxt=()=>`${STYLES[p.style]?.[1]||''}. ${p.styleLock===STYLES[p.style]?.[1]?'':p.styleLock}`.trim();
@@ -138,8 +139,9 @@ const CLEAN='No text, no captions, no logos, no watermark.';
 const real=()=>['drama','tele','noir','horror'].includes(p.style);
 function refs(k,e){const out=[],add=(rk,re,name,use)=>{const g=G(rk,re);if(g.status==='valid'&&g.asset)out.push({asset:g.asset,name,use})};
   const mood=()=>add('mood','','Mood board','use only its colour palette, light and grain. Do not copy its people, panels or layout');
-  if(k==='face')mood();
-  if(k==='body'){const c=char(e);add('face',e,'Visage de '+c.name,`${c.name}'s face. Keep facial features, hair or head shape and skin colour exactly the same. Ignore the sheet layout and background`);mood()}
+  const own=i=>arr(char(i)?.refs).forEach((y,n)=>out.push({asset:y.asset,name:'Référence '+(n+1)+' de '+char(i).name,use:`the author's visual reference for ${char(i).name}. Match its design, body shape, colours, features and clothing, as described below. Ignore its background, pose and framing`}));
+  if(k==='face'){own(e);mood()}
+  if(k==='body'){const c=char(e);add('face',e,'Visage de '+c.name,`${c.name}'s face. Keep facial features, hair or head shape and skin colour exactly the same. Ignore the sheet layout and background`);own(e);mood()}
   if(k==='place'){const b=isAngle(e)&&place(place(e).base);if(b)add('place',b.id,'Décor : '+b.name,'the same location seen from its original viewpoint. Keep its architecture, furniture, objects, materials, colours and light source exactly. Do not copy its camera angle or framing');mood()}
   if(k==='photo'){const s=shot(e);for(const id of s.who){const c=char(id);if(!c)continue;
      add('face',id,'Visage de '+c.name,`${c.name}'s face. Keep facial features exactly the same. Ignore the sheet layout and background`);
@@ -384,6 +386,27 @@ Return {"shots":[{"title":French, 2-5 words,"beat":French, what the viewer learn
 function reorder(a,b){const was=[...p.shots],A=was.findIndex(x=>x.id===a),B=was.findIndex(x=>x.id===b);if(ord)ord.from='';if(A<0||B<0||A===B){render();return}
   const L=[...was],sw=ord?.op!=='move';if(sw)[L[A],L[B]]=[L[B],L[A]];else L.splice(B,0,L.splice(A,1)[0]);p.shots=L;const q=p;mark();render();
   toast(sw?`Plans ${A+1} et ${B+1} échangés.`:`Le plan ${A+1} est maintenant le plan ${B+1}.`,'Annuler',()=>{const now=q.shots;q.shots=[...was.filter(x=>now.includes(x)),...now.filter(x=>!was.includes(x))];if(p===q)mark();render()})}
+async function addRef(files){const L=[...files].filter(f=>f.type.startsWith('image/')),c=cf&&char(cf.id);if(!cf)return;const room=3-cf.photos.length-arr(c?.refs).length;
+  if(!L.length||room<=0){toast(room<=0?'3 photos de référence au maximum.':'Dépose une image JPEG, PNG ou WebP.');return}
+  for(const f of L.slice(0,room)){try{const url=URL.createObjectURL(f),i=new Image();i.src=url;await i.decode();const b=await shrink(i,i.naturalWidth,i.naturalHeight);cf?.photos.push({id:rid(),blob:b,url})}catch{toast('Je n’arrive pas à lire cette image. Essaie en JPEG ou PNG.')}}render()}
+async function saveChar(){const q=p,f=cf,old=f.id?char(f.id):null;if(!f||busy.char)return;if(!f.text.trim()&&!f.photos.length&&!(old&&f.name.trim()&&f.name.trim()!==old.name)){toast('Écris une petite description ou ajoute une photo.');return}
+  if(old&&!f.text.trim()&&!f.photos.length){old.name=f.name.trim();cf=null;mark();render();toast('Nom modifié.');return}
+  const past=old?await blobs(arr(old.refs)):[];let r=null;
+  if(sample){r=await ask('char',old?'Je modifie le personnage':'Je crée le personnage',`You are a character designer for a vertical short drama. ${old?'Update an existing character':'Create one NEW character'} from what the author says and shows. The description may be very short: complete what is missing so the character fits the story world and looks clearly different from the others.
+AUTHOR'S DESCRIPTION (top priority, apply it literally, may be French): ${JSON.stringify(f.text)}
+NAME: ${JSON.stringify(f.name.trim()||old?.name||'')} (keep it if given, otherwise invent a fitting short name)
+${f.photos.length+past.length?`IMAGES: ${f.photos.length} new reference photo(s) of this character${past.length?', then '+past.length+' earlier one(s)':''}. Describe what is REALLY visible: body shape, face, skin or surface, colours, hair, clothes, accessories. The author's words win over the photos when they differ. Describe the look only; never name or identify a real person.\n`:''}${old?'CURRENT SHEET, change only what the author asks for: '+JSON.stringify({name:old.name,role:old.role,lock:old.lock,outfit:old.outfit})+'\n':''}STORY: ${ctx()}
+OTHER CHARACTERS: ${JSON.stringify(q.chars.filter(c=>c!==old).map(c=>({name:c.name,role:c.role,lock:c.lock,outfit:c.outfit})))}
+Return {"name":string,"role":French, short,"lock":English 60-90 words, permanent physical identity: kind of character, apparent age, body shape, skin or surface, face shape, eyes, brows, nose, mouth, hair or crown, two distinctive marks with their side. No clothing, no emotion,"outfit":English 30-50 words, every garment with exact colour and material, shoes, accessories,"faceChanged":boolean,"outfitChanged":boolean}. ${JS}`,[...f.photos.map(x=>x.blob),...past.map(x=>x.blob)]);if(!r||p!==q)return}
+  const up=[];if(f.photos.length){if(!assets){toast('Je ne peux pas enregistrer de photo dans cette vue. Ouvre la page depuis ton compte.');return}
+    busy.up={txt:'J’enregistre tes photos de référence'};render();try{for(const x of f.photos)up.push({id:rid(),asset:(await assets.upload(x.blob)).id})}catch(e){toast(e?.code==='quota_or_state'?'Espace d’images plein : supprime une ancienne histoire.':'Tes photos ne se sont pas enregistrées. Réessaie.');dropC([{refs:up}]);return}finally{delete busy.up;render()}}
+  if(p!==q||(old&&!char(old.id))){dropC([{refs:up}]);return}
+  const c=old||{id:rid(),name:'',role:'',lock:'',outfit:'',refs:[]},was=old&&structuredClone(old),gw=['face','body'].map(k=>structuredClone(G(k,c.id))),fresh=!old||!old.lock;
+  c.name=f.name.trim()||str(r?.name,60)||c.name||'Nouveau personnage';if(r){c.role=str(r.role,200)||c.role;c.lock=str(r.lock)||c.lock;c.outfit=str(r.outfit)||c.outfit}else c.lock=c.lock||f.text.trim();c.refs=[...arr(c.refs),...up];
+  if(!old)q.chars.push(c);else{const fx={diag:'La fiche a changé. Génère une nouvelle planche avec ce prompt, puis valide-la.',edit:'',best:'redo'},F=r?r.faceChanged!==false:true,O=r?r.outfitChanged!==false:true;
+    if(F)setG('face',c.id,{custom:'',...(gw[0].status==='valid'?{status:'retry',fix:fx}:{})});if(F||O)setG('body',c.id,{custom:'',...(gw[1].status==='valid'?{status:'retry',fix:fx}:{})})}
+  f.photos.forEach(x=>URL.revokeObjectURL(x.url));cf=null;const k=old&&r&&r.faceChanged===false&&r.outfitChanged!==false?'body':'face';sel.personnages=k+'-'+c.id;keep(q);go('personnages');
+  if(fresh)toast(c.name+' est prêt. Copie son prompt visage dans Flow.');else toast('Fiche de '+c.name+' modifiée.','Annuler',()=>{Object.assign(c,was);['face','body'].forEach((k,i)=>setG(k,c.id,gw[i]));dropC([{refs:up}]);mark();render()})}
 async function makeAngles(){const q=p,f={...af},b=q.places.find(c=>c.id===f.base),blank=()=>({id:rid(),name:b?b.name+', autre angle':'Lieu à part',base:b?.id||'',lock:b?.lock||'',view:VIEWS[f.type][1]+'.'});let A;
   if(!sample)A=[blank()];else{const g=b&&G('place',b.id),got=g?.status==='valid'&&g.asset?await blobs([{asset:g.asset}]):[];if(p!==q)return;
     const r=await ask('angle','Je prépare le décor à part',`You are a production designer. Create exactly ${f.n} ${b?'new camera angle(s) of the SAME location':'new standalone location(s)'}, as empty sets, for a library kept apart from the story.
@@ -458,6 +481,7 @@ async function addExtra(files,e){const x=shot(e),q=p;if(!x)return;if(!assets){to
   busy.extra={txt:'J’ajoute ta photo'};sel[view]=(view==='videos'?'video-':'photo-')+e;render();
   try{for(const f of L){const url=URL.createObjectURL(f),i=new Image();i.src=url;await i.decode();const b=await shrink(i,i.naturalWidth,i.naturalHeight);URL.revokeObjectURL(url);const up=await assets.upload(b);(x.extras??=[]).push({id:rid(),asset:up.id,role:'show',desc:''})}
     keep(q)}catch(z){toast(z?.code==='quota_or_state'?'Espace d’images plein : supprime une ancienne histoire.':'Cette photo ne s’est pas ajoutée. Réessaie en JPEG ou PNG.')}finally{delete busy.extra;render()}}
+const dropC=L=>dropX(L.map(c=>({extras:c?.refs})));
 const dropX=L=>{for(const x of L)for(const y of arr(x?.extras))assets?.delete(y.asset).catch(()=>{})};
 async function refuse(k,e){const key=gk(k,e),d=drafts[key]||{},pd=pend[key],q=p,v=isVideo(k),cur=promptOf(k,e),g=G(k,e);
   if(!d.text?.trim()&&!d.flaws?.length&&!pd){toast('Dis-moi ce qui ne va pas, ou dépose le résultat raté.');return}
@@ -507,6 +531,10 @@ ${p.shots.length?`<section class="box"><div class="head"><h3>${p.shots.length} p
 <details id="d-${s.id}"><summary>Modifier ce plan</summary>${shotForm(s)}</details>${brUI(s)}</div>`).join('')}<div class="row">${btn('addshot','Ajouter un plan')}</div></section>`:''}
 ${p.rules.length?`<section class="box"><h3>Ce que l’outil a appris de tes corrections</h3><p class="soft">Ces règles sont ajoutées à tous les prompts suivants de cette histoire.</p>${p.rules.map(r=>`<div class="row"><span style="flex:1 1 260px">${esc(r.fr||r.text)} <span class="soft small">(${r.scope==='video'?'vidéos':'images'})</span></span>${btn('delrule:'+r.id,'Retirer','link')}</div>`).join('')}</section>`:''}
 ${projects.some(q=>q.id===p.id)?`<div>${kill('delproj','Supprimer cette histoire')}</div>`:''}`}
+const charUI=()=>{if(!cf)return'';const c=char(cf.id),R=arr(c?.refs),n=R.length+cf.photos.length,go=cf.text.trim()||cf.photos.length||(c&&cf.name.trim()&&cf.name.trim()!==c.name);return`<section class="box" id="cform"><div><h3>${c?(c.lock?'Modifier ':'Compléter ')+esc(c.name):'Nouveau personnage'}</h3><p class="soft">${c?.lock?'Dis seulement ce qui change. Le reste de la fiche est conservé.':'Une petite description ou une photo suffit. L’IA complète le reste dans le style de ton histoire.'}</p></div>
+<div class="two"><div class="want"><label for="cf-name">Nom<input id="cf-name" value="${esc(cf.name)}" placeholder="Facultatif"></label><label for="cf-text">${c?.lock?'Ce que je veux changer':'Petite description'}<textarea id="cf-text" rows="5" placeholder="${c?.lock?'Ex. : ajoute une casquette bleue et enlève la montre':'Ex. : le vendeur de voitures, une banane en costume bleu, sourire malin'}">${esc(cf.text)}</textarea></label></div>
+<div class="want"><p class="small" style="font-weight:600">Photos de référence</p><div class="cph">${R.map((y,i)=>`<div class="ex"><img src="/_blob/${esc(y.asset)}" alt="Référence ${i+1}">${btn('refx:'+y.id,'Retirer','link')}</div>`).join('')}${cf.photos.map((y,i)=>`<div class="ex"><img src="${y.url}" alt="Nouvelle référence ${i+1}">${btn('cfx:'+y.id,'Retirer','link')}</div>`).join('')}${n<3?`<label class="drop plus" id="cdrop" for="file3"><span><b>+</b>Ajouter une photo<span class="soft">Glisser, coller ou toucher</span></span><input id="file3" class="sr" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>`:''}</div></div></div>
+<div class="row">${btn('cfok',c?.lock?'Valider la modification':c?'Valider le personnage':'Créer le personnage','hot',go&&!busy.char&&!busy.up?'':'disabled')}${btn('cfno','Annuler','link')}</div></section>`};
 const angleUI=()=>af?`<section class="box"><div><h3>Décor à part</h3><p class="soft">Un autre angle d’un lieu, ou un lieu libre. Il reste en réserve : ton histoire, tes plans et leurs prompts ne changent pas.</p></div>
 <div class="three"><label for="an-base">Lieu de départ<select id="an-base">${[...p.places.map(c=>[c.id,c.name]),['','Un nouveau lieu']].map(([i,t])=>`<option value="${esc(i)}"${i===af.base?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label for="an-type">Angle de vue<select id="an-type">${Object.entries(VIEWS).map(([i,v])=>`<option value="${i}"${i===af.type?' selected':''}>${v[0]}</option>`).join('')}</select></label><label for="an-n">Nombre<select id="an-n">${[1,2,3].map(n=>`<option${n===af.n?' selected':''}>${n}</option>`).join('')}</select></label></div>
 <label for="an-text">Ce que tu veux voir<textarea id="an-text" rows="3" placeholder="Facultatif. Ex. : le garage vu depuis le canapé, avec la porte ouverte au fond">${esc(af.text)}</textarea></label>
@@ -525,7 +553,7 @@ function vPrompts(){const all=GROUPS.flatMap(g=>items(g[2]));if(!p.chars.length&
   return`<div class="head"><div><h2>${all.length} prompts à coller dans Flow</h2><p class="soft">Copie un prompt, colle-le dans Flow, puis valide ou corrige le résultat. Avance de haut en bas : chaque image validée rend la suite plus précise.</p></div></div>`+GROUPS.map(([,t,v,d])=>{const L=items(v);return L.length?`<section class="box"><div><h3>${t}</h3><p class="soft">${d}</p></div>${L.map(([k,e])=>{const g=G(k,e),R=refs(k,e);return`<div class="shot"><div class="head"><div><h3><span class="dot ${g.status}"></span>${esc(nameOf(k,e))}</h3><p class="set">${settings(k,e).map(([,b])=>`<b>${b}</b>`).join('')}${k==='video'?`<b>${shot(e).dur} s</b>`:''}<span>${{valid:'Validé',retry:'Corrigé, à retester'}[g.status]||'À générer'}</span></p></div><div class="row">${btn(`cp:${k}:${e}`,'Copier',g.status==='valid'?'':'hot',`aria-label="Copier le prompt, ${esc(nameOf(k,e))}"`)}${btn(`work:${k}:${e}`,'Valider ou corriger')}</div></div>${R.length?`<p class="soft small">À joindre, dans l’ordre : ${R.map((r,i)=>(i+1)+'. '+esc(r.name)).join(', ')}</p>`:''}<div class="ver" tabindex="0">${esc(promptOf(k,e))}</div>${k==='photo'?brUI(shot(e)):''}</div>`}).join('')}</section>`:''}).join('')}
 const TITLES={ambiance:['Mood board','Il fixe les couleurs et la lumière de toute l’histoire.'],personnages:['Personnages','Deux planches par personnage : le visage avec ses expressions, puis la tenue sous tous les angles.'],decors:['Décors','Chaque lieu est photographié vide, pour rester identique d’un plan à l’autre.'],photos:['Photos des plans','L’image de départ de chaque clip, construite avec tes références validées.'],videos:['Vidéos','L’outil anime la photo que tu as validée.']};
 function vGen(){const L=items(view,1),c=cur(),[t,d]=TITLES[view];
-  const head=`<div class="head"><div><h2>${t}</h2><p class="soft">${d}</p></div>${view==='personnages'?btn('addchar','Ajouter un personnage'):view==='decors'?`<div class="row">${btn('an','Créer un décor à part')}${btn('addplace','Ajouter un décor à l’histoire','link')}</div>`:''}</div>`+(view==='decors'?angleUI():'');
+  const head=`<div class="head"><div><h2>${t}</h2><p class="soft">${d}</p></div>${view==='personnages'?btn('ce:','Ajouter un personnage',cf?'':'hot'):view==='decors'?`<div class="row">${btn('an','Créer un décor à part')}${btn('addplace','Ajouter un décor à l’histoire','link')}</div>`:''}</div>`+(view==='decors'?angleUI():view==='personnages'?charUI():'');
   if(!c)return head+`<section class="box"><h3>${view==='photos'||view==='videos'?'Aucun plan pour l’instant':'Rien à générer pour l’instant'}</h3><p class="soft">Commence par l’étape Histoire : l’outil prépare les personnages, les décors et les plans.</p><div class="row">${btn('go:histoire','Aller à Histoire','hot')}</div></section>`;
   const[k,e]=c,g=G(k,e),key=gk(k,e),R=refs(k,e),W=missing(k,e),pd=pend[key],dr=drafts[key]||{},x=entOf(k,e),v=isVideo(k),wait=busy[key]||busy['up'+key]||busy['rd'+key];
   const next=()=>{const M=items(view),i=M.findIndex(y=>y[0]===k&&y[1]===e),n=M.slice(i+1).concat(M.slice(0,Math.max(0,i))).find(y=>G(...y).status!=='valid');if(n)return btn('sel:'+n[0]+'-'+n[1],'Suivant : '+esc(nameOf(...n)),'hot');const s=STEPS[STEPS.findIndex(q=>q[0]===view)+1];return s?btn('go:'+s[0],'Étape suivante : '+s[1],'hot'):''};
@@ -539,6 +567,7 @@ ${W.length?`<ul class="warn">${W.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''
 <div class="row">${btn('copy','Copier le prompt',g.fix?.best==='edit'?'':'hot')}${g.custom?btn('auto','Revenir au prompt automatique','link'):''}</div>
 ${v&&x.line?'<p class="soft small">Pour garder la même voix d’un clip à l’autre, crée la voix du personnage dans Flow et passe en mode Ingrédients avec la photo validée.</p>':''}
 ${k==='photo'||v?brUI(x):''}
+${k==='face'||k==='body'?`<div>${btn('ce:'+e,x.lock?'Modifier avec une description ou une photo':'Compléter avec une description ou une photo',x.lock?'':'hot')}</div>`:''}
 ${k==='mood'?`<details id="d-e"><summary>Modifier la fiche de style</summary>${inp('styleLock','Style verrouillé (anglais)',p.styleLock,{rows:4})}</details>`:k==='photo'||v?`<details id="d-e"><summary>Modifier ce plan</summary>${shotForm(x)}</details>`:`<details id="d-e"${x.lock?'':' open'}><summary>Modifier la fiche</summary>${inp(`${setOf(k,e)}.${e}.name`,'Nom',x.name)}${k==='body'?inp(`chars.${e}.outfit`,'Tenue verrouillée (anglais)',x.outfit,{rows:4}):inp(`${setOf(k,e)}.${e}.lock`,'Description verrouillée (anglais)',x.lock,{rows:5})}${x.view!==undefined?inp(`angles.${e}.view`,'Angle de vue (anglais)',x.view,{rows:4}):''}${kill((k==='place'?'delplace:':'delchar:')+e,k==='place'?'Supprimer ce décor':'Supprimer ce personnage')}</details>`}
 ${arr(g.history).length?`<details id="d-h"><summary>Versions refusées (${g.history.length})</summary>${g.history.map((h,i)=>`<p><b>${i+1}.</b> ${esc(h.note)} ${btn('back:'+i,'Reprendre ce prompt','link')}</p>`).join('')}</details>`:''}
 </section>
@@ -571,7 +600,7 @@ async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(.
   switch(n){
   case'go':go(i);scrollTo(0,0);break;
   case'ex':p.idea='Une jeune femme de ménage travaille dans un grand manoir. Un soir d’orage, elle trouve dans le bureau du patron une photo d’elle enfant. Le patron, froid et élégant, la surprend. On découvre à la fin qu’il la cherche depuis vingt ans, mais pas pour la raison qu’elle croit.';mark();render();break;
-  case'ctx':if(p.chars.length&&!sure())return;if(p.chars.length)await purge(swap().filter(g=>!isAngle(g[1])));dropX(p.shots);for(const x of p.shots)x.extras=[];makeContext();break;
+  case'ctx':if(p.chars.length&&!sure())return;if(p.chars.length)await purge(swap().filter(g=>!isAngle(g[1])));dropX(p.shots);dropC(p.chars);for(const c of p.chars)c.refs=[];for(const x of p.shots)x.extras=[];makeContext();break;
   case'shots':if(p.shots.length&&!sure())return;if(p.shots.length)await purge(swap().filter(g=>g[0]==='photo'||g[0]==='video'));dropX(p.shots);for(const x of p.shots)x.extras=[];makeShots();break;
   case'hook':p.hook=p.hooks[i];mark();render();break;
   case'ord':ord={op:'swap',from:''};render();break;
@@ -590,16 +619,20 @@ async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(.
   case'use':{const e=c[1],x=shot(e),y=x.extras.find(z=>z.id===i),b=(await blobs([y]))[0]?.blob;if(!b){toast('Je n’arrive pas à relire cette photo. Dépose-la à nouveau.');return}pend[gk('photo',e)]={frames:[b],main:b,url:URL.createObjectURL(b),vid:false};const old=G('photo',e).asset;x.extras=x.extras.filter(z=>z!==y);if(!x.extras.length&&!(x.want||'').trim())x.wdone='';sel.photos='photo-'+e;go('photos');await validate('photo',e);if(G('photo',e).status==='valid'&&G('photo',e).asset!==old)dropX([{extras:[y]}]);else x.extras.push(y);keep(p);break}
   case'delx':{const x=shot(c[1]),y=x.extras.find(z=>z.id===i);sel[view]=c.join('-');x.extras=x.extras.filter(z=>z!==y);dropX([{extras:[y]}]);mark();render();break}
   case'addshot':p.shots.push({id:rid(),title:'Nouveau plan',beat:'',dur:+p.clip,place:p.places[0]?.id||'',who:[],start:'',action:'',camera:'Medium shot, 50mm, slow push-in.',speaker:'',line:'',tone:'',sound:''});mark();render();break;
-  case'addchar':{const c={id:rid(),name:'Nouveau personnage',role:'',lock:'',outfit:''};p.chars.push(c);sel.personnages='face-'+c.id;mark();render();break}
+  case'ce':cf={id:i||'',name:i&&char(i).name!=='Nouveau personnage'?char(i).name:'',text:'',photos:[]};render();$('cform')?.scrollIntoView({block:'center'});$('cf-text')?.focus({preventScroll:true});break;
+  case'cfok':saveChar();break;
+  case'cfno':cf=null;render();break;
+  case'cfx':cf.photos=cf.photos.filter(y=>y.id!==i);render();break;
+  case'refx':{const x=char(cf.id),y=x.refs.find(z=>z.id===i);x.refs=x.refs.filter(z=>z!==y);dropC([{refs:[y]}]);mark();render();break}
   case'addplace':{const c={id:rid(),name:'Nouveau décor',lock:''};p.places.push(c);sel.decors='place-'+c.id;mark();render();break}
   case'an':af={base:p.places[0]?.id||'',type:p.places.length?'reverse':'free',text:'',n:1};render();$('an-text')?.focus();break;
   case'anx':af=null;render();break;
   case'mkan':makeAngles();break;
   case'delshot':if(!sure())return;await purge([['photo',i],['video',i]]);dropX([shot(i)]);p.shots=p.shots.filter(s=>s.id!==i);mark();render();break;
-  case'delchar':if(!sure())return;await purge([['face',i],['body',i]]);p.chars=p.chars.filter(s=>s.id!==i);for(const s of p.shots){s.who=s.who.filter(x=>x!==i);if(s.speaker===i)s.speaker=''}mark();render();break;
+  case'delchar':if(!sure())return;await purge([['face',i],['body',i]]);dropC([char(i)]);if(cf?.id===i)cf=null;p.chars=p.chars.filter(s=>s.id!==i);for(const s of p.shots){s.who=s.who.filter(x=>x!==i);if(s.speaker===i)s.speaker=''}mark();render();break;
   case'delplace':if(!sure())return;await purge([['place',i]]);p.places=p.places.filter(s=>s.id!==i);p.angles=p.angles.filter(s=>s.id!==i);for(const s of p.shots)if(s.place===i)s.place='';mark();render();break;
   case'delrule':p.rules=p.rules.filter(r=>r.id!==i);mark();render();break;
-  case'delproj':{if(!sure())return;const id=p.id;dropX(p.shots);await purge(swap());dirty.delete('projects/'+id);projects=projects.filter(q=>q.id!==id);db?.doc('projects/'+id).delete().catch(()=>{});p=projects[0]||blank();view='histoire';listen();render();break}
+  case'delproj':{if(!sure())return;const id=p.id;dropX(p.shots);dropC(p.chars);cf=null;await purge(swap());dirty.delete('projects/'+id);projects=projects.filter(q=>q.id!==id);db?.doc('projects/'+id).delete().catch(()=>{});p=projects[0]||blank();view='histoire';listen();render();break}
   case'copy':copy(promptOf(...c));break;
   case'cp':copy(promptOf(i,j||''));break;
   case'work':{const v=Object.keys(VIEWK).find(v=>VIEWK[v].includes(i));sel[v]=i+'-'+(j||'');go(v);scrollTo(0,0);break}
@@ -616,25 +649,26 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('input',e=>{const t=e.target,b=t.dataset?.b;
   if(t.id==='corr'){(drafts[gk(...cur())]??={text:'',flaws:[]}).text=t.value;return}
   if(t.id.startsWith('br-')&&bf){bf[t.id.slice(3)]=t.id==='br-n'?+t.value:t.value;return}
+  if(t.id.startsWith('cf-')&&cf){cf[t.id.slice(3)]=t.value;const b=document.querySelector('[data-a=cfok]'),c=char(cf.id);if(b)b.disabled=!(cf.text.trim()||cf.photos.length||(c&&cf.name.trim()&&cf.name.trim()!==c.name))||!!busy.char;return}
   if(t.id.startsWith('an-')&&af){const f=t.id.slice(3);af[f]=f==='n'?+t.value:t.value;return}
   if(t.id==='prompt'){setG(...cur(),{custom:t.value,auto:false});return}
   if(!b)return;const[r,i,f]=b.split('.'),num=v=>/^(dur|total|clip)$/.test(f||r)?+v:v;
   if(f){const o=p[r].find(x=>x.id===i);if(o)o[f]=num(t.value)}else{p[r]=num(t.value);if(r==='style'&&(!p.chars.length||Object.values(STYLES).some(s=>s[1]===p.styleLock)))p.styleLock=STYLES[p.style][1]}
   mark();if(f==='want'){sel[view]=cur().join('-');const c=document.querySelector('[data-a=adapt]'),x=shot(i);c?.classList.toggle('hot',wants(x)&&stale(x));const d=document.querySelector('[data-a=split]');if(d){d.classList.toggle('hot',wants(x));d.disabled=!wants(x)||!!busy.broll}}if(t.tagName==='SELECT')render();else if(r==='idea'){const c=document.querySelector('[data-a=ctx]');if(c)c.disabled=!p.idea.trim()||!!busy.ctx}
   else if(VIEWK[view]){const pr=$('prompt'),c=cur();if(pr&&c&&!G(...c).custom)pr.value=build(...c)}});
-document.addEventListener('change',e=>{if(e.target.id==='file')take(e.target.files[0],...cur());if(e.target.id==='file2')addExtra(e.target.files,cur()[1]);if(e.target.dataset?.role){const x=shot(cur()[1]);for(const y of x.extras)if(y.id===e.target.dataset.role)y.role=e.target.value;else if(e.target.value==='end')y.role='show';mark();render()}if(e.target.id==='pick'&&e.target.value)open(e.target.value)});
-document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^(image|video)\//.test(x.type));if(f&&VIEWK[view]&&cur()){e.preventDefault();take(f,...cur())}});
-for(const n of['dragover','dragleave','drop'])document.addEventListener(n,e=>{if(!e.dataTransfer)return;e.preventDefault();const pl=e.target.closest?.('#plus');$('plus')?.classList.toggle('over',n==='dragover'&&!!pl);$('drop')?.classList.toggle('over',n==='dragover'&&!pl);if(n==='drop'&&pl){addExtra(e.dataTransfer.files,cur()[1]);return}if(n==='drop'&&e.dataTransfer.files[0]&&VIEWK[view]&&cur())take(e.dataTransfer.files[0],...cur())});
+document.addEventListener('change',e=>{if(e.target.id==='file')take(e.target.files[0],...cur());if(e.target.id==='file3')addRef(e.target.files);if(e.target.id==='file2')addExtra(e.target.files,cur()[1]);if(e.target.dataset?.role){const x=shot(cur()[1]);for(const y of x.extras)if(y.id===e.target.dataset.role)y.role=e.target.value;else if(e.target.value==='end')y.role='show';mark();render()}if(e.target.id==='pick'&&e.target.value)open(e.target.value)});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^(image|video)\//.test(x.type));if(f&&cf&&view==='personnages'){e.preventDefault();addRef([f]);return}if(f&&VIEWK[view]&&cur()){e.preventDefault();take(f,...cur())}});
+for(const n of['dragover','dragleave','drop'])document.addEventListener(n,e=>{if(!e.dataTransfer)return;e.preventDefault();const cd=cf&&e.target.closest?.('#cform');$('cdrop')?.classList.toggle('over',n==='dragover'&&!!cd);if(cd){if(n==='drop')addRef(e.dataTransfer.files);return}const pl=e.target.closest?.('#plus');$('plus')?.classList.toggle('over',n==='dragover'&&!!pl);$('drop')?.classList.toggle('over',n==='dragover'&&!pl);if(n==='drop'&&pl){addExtra(e.dataTransfer.files,cur()[1]);return}if(n==='drop'&&e.dataTransfer.files[0]&&VIEWK[view]&&cur())take(e.dataTransfer.files[0],...cur())});
 {const F=$('film'),at=e=>e.target.closest?.('[data-a^="film:"]')?.dataset.a.slice(5);let g='';
 F.addEventListener('dragstart',e=>{g=ord&&at(e)||'';if(!g)return;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',g)});
 F.addEventListener('dragover',e=>{if(!g)return;const t=at(e);for(const b of F.children)b.classList.toggle('to',!!t&&t!==g&&b.dataset.a==='film:'+t);const r=F.getBoundingClientRect();if(e.clientX>r.right-60)F.scrollLeft+=14;else if(e.clientX<r.left+60)F.scrollLeft-=14});
 F.addEventListener('drop',e=>{const t=at(e),a=g;g='';if(a&&t){e.preventDefault();reorder(a,t)}});F.addEventListener('dragend',()=>{g='';for(const b of F.children)b.classList.remove('to')})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ord){if(ord.from)ord.from='';else ord=null;render()}});
-$('newp').onclick=()=>{flush();p=blank();sel={};bf=af=ord=null;listen();go('histoire');$('f-idea')?.focus()};
+$('newp').onclick=()=>{flush();p=blank();sel={};bf=af=ord=cf=null;listen();go('histoire');$('f-idea')?.focus()};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view&&STEPS.some(s=>s[0]===h))go(h)});
 
 /* ---- démarrage ---- */
-async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?location.hash.slice(1):h?.view||'histoire';sel=h?.sel||{};drafts=h?.drafts||{};bf=h?.bf||null;af=h?.af||null;
+async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?location.hash.slice(1):h?.view||'histoire';sel=h?.sel||{};drafts=h?.drafts||{};bf=h?.bf||null;af=h?.af||null;cf=h?.cf||null;
   let last=h?.pid;try{last??=localStorage.flowp}catch{}render();
   const C=window.claude,use=n=>C?.use?C.use(n).catch(()=>null):Promise.resolve(null);
   use('assets').then(a=>assets=a);use('sample').then(async s=>{sample=s;if(s)maxImg=(await s.limits().catch(()=>null))?.images?.maxCount||0});
@@ -644,7 +678,7 @@ async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?locati
     if(s.metadata.fromCache&&!s.docs.length)return;clearTimeout(t);projects.sort((a,b)=>b.at-a.at);
     if(first){first=false;ready=true;conn='';ch=true;const q=projects.find(x=>x.id===last)||projects[0];if(q&&!projects.includes(p)&&!p.idea){p=q;listen();if(!location.hash&&!h?.view&&p.shots.length)view='prompts'}}
     if(ch)render()},()=>{clearTimeout(t);ready=true;conn='Connexion à tes histoires perdue. Recharge la page.';render()})}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,sel,drafts,bf,af,pid:p.id}));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,sel,drafts,bf,af,cf:cf&&{...cf,photos:[]},pid:p.id}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
