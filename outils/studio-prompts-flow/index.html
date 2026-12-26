@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio prompts Flow</title>
+<meta name="claude:search" content="Atelier de prompts pour créer des histoires vidéo verticales avec Google Flow. On écrit son idée, puis on avance du mood board aux personnages, aux décors, aux photos et aux vidéos. Chaque image validée devient une référence pour les prompts suivants, et chaque refus produit un prompt corrigé. Interface sombre rouge profond avec pellicule de plans. Aussi appelé générateur de prompts, storyboard IA, Nano Banana, Omni.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#240a11;--deep:#19060b;--panel:#35121b;--field:#1d080d;--line:#5d2935;--ink:#fff3ee;--soft:#dcb3ad;--hot:#ff6b57;--hotink:#2a0508;--ok:#a9ead0;--okink:#05261a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:20px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:800;letter-spacing:-.02em}h3{font-size:18px;line-height:1.25;font-weight:700}
+.g{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+.soft{color:var(--soft)}.small{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:transparent;font-weight:600;cursor:pointer}
+button:hover{background:#ffffff12}button:disabled{opacity:.45;cursor:default}
+.hot{background:var(--hot);border-color:var(--hot);color:var(--hotink)}.hot:hover{background:#ff8473}
+.ok{background:var(--ok);border-color:var(--ok);color:var(--okink)}.ok:hover{background:#c5f5e2}
+.link{border:0;padding:8px 4px;text-decoration:underline;text-underline-offset:3px;color:var(--soft)}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+label{display:grid;gap:6px;font-weight:600;font-size:14px;align-content:start}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;font-size:16px;font-weight:400;background:var(--field);border:1px solid var(--line);border-radius:10px}
+textarea{resize:vertical;line-height:1.5}select option{background:var(--field)}
+.top{background:var(--deep);padding-block:12px}
+.bar{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}.bar h1{margin-right:auto}.bar select{width:min(270px,100%)}
+.film{display:flex;gap:8px;overflow-x:auto;padding-block:14px 16px;background:var(--deep);scrollbar-width:thin}
+.film button{flex:none;width:78px;height:138px;padding:0;border-radius:8px;overflow:hidden;position:relative;background:var(--panel);display:grid;align-content:end}
+.film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.film span{position:relative;font-size:13px;line-height:1.2;padding:18px 6px 6px;text-align:left;background:linear-gradient(transparent,#19060bee 45%)}
+.film .done{border:2px solid var(--ok)}
+.film p{align-self:center;max-width:52ch}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:none;border:0;border-radius:0;border-bottom:3px solid transparent;min-height:52px;color:var(--soft)}
+nav button[aria-current]{color:var(--ink);border-color:var(--hot)}
+nav b{font-weight:500;font-size:14px;margin-left:5px}
+main{padding-block:28px 72px;display:grid;gap:24px}
+.head{display:flex;gap:12px 24px;flex-wrap:wrap;align-items:end;justify-content:space-between}.head>div:not(.row){display:grid;gap:8px;max-width:66ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+.box{background:var(--panel);border-radius:16px;padding:clamp(16px,2.4vw,26px);display:grid;gap:16px;align-content:start}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:3px}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;border:2px solid currentColor}.dot.valid{background:var(--ok);border-color:var(--ok)}.dot.retry{background:var(--hot);border-color:var(--hot)}
+.bench{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.prompt{min-height:300px;font-size:15px}
+.set{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft)}.set b{color:var(--ink)}
+.refs{display:flex;gap:10px;flex-wrap:wrap}.refs figure{margin:0;width:88px;font-size:13px;line-height:1.25}.refs img{width:88px;height:88px;object-fit:cover;border-radius:8px;display:block;margin-bottom:5px}
+.warn{margin:0;padding-left:20px;color:#ffc4b8;font-size:15px}
+.drop{display:grid;place-items:center;align-content:center;text-align:center;min-height:230px;border:2px dashed #8b4452;border-radius:12px;padding:14px;cursor:pointer;background:var(--field)}
+.drop.over{border-color:var(--ok)}.drop img,.drop video{max-width:100%;max-height:430px;border-radius:8px;display:block}.drop span{display:grid;gap:5px;max-width:32ch}
+.sr{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+.drop:focus-within{outline:3px solid var(--ok)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}.chips button{padding:6px 12px;font-size:14px;font-weight:500}.chips [aria-pressed=true]{background:var(--hot);color:var(--hotink);border-color:var(--hot)}
+.fix{background:#4b1a25;border-radius:12px;padding:16px;display:grid;gap:12px}
+details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}details>*+*{margin-top:12px}
+.hooks{display:grid;gap:8px}.hooks button{text-align:left;font-weight:500;font-size:17px;padding:13px 16px}.hooks [aria-pressed=true]{border:2px solid var(--ok);background:#ffffff0d}
+.shot{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:12px}
+.busy{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--deep);border-radius:12px;padding:10px 16px;font-weight:600}.busy button{border-color:#19060b55;margin-left:auto}.busy button:hover{background:#0001}
+#toast{position:fixed;left:50%;bottom:18px;translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--deep);border-radius:12px;padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:9;font-weight:600}#toast button{border-color:#19060b55}
+.ver{white-space:pre-wrap;font-size:14px;max-height:180px;overflow:auto;background:var(--field);padding:12px;border-radius:8px}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.prompt{min-height:240px}}
+</style>
+</head>
+<body>
+<header class="top g"><div class="bar"><h1>Studio prompts Flow</h1>
+<label class="sr" for="pick">Projet ouvert</label><select id="pick"></select><button id="newp">Nouvelle histoire</button></div></header>
+<div class="film g" id="film" aria-label="Pellicule des plans"></div>
+<nav class="g" id="nav" aria-label="Étapes"></nav>
+<main class="g" id="main"></main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rid=()=>Math.random().toString(36).slice(2,10),str=(v,n=1500)=>typeof v==='string'?v.trim().slice(0,n):'',arr=v=>Array.isArray(v)?v:[];
+const STYLES={
+ drama:['Drama réaliste','Photorealistic live-action drama, natural skin texture with visible pores, motivated practical lighting, restrained film grain, shallow depth of field'],
+ tele:['Telenovela','Photorealistic glossy telenovela, warm saturated interiors, strong key light on faces, elegant wardrobe, heightened emotion'],
+ noir:['Thriller sombre','Photorealistic modern thriller, low-key lighting, one hard light source, deep shadows, cold practicals, wet reflective surfaces'],
+ horror:['Horreur','Photorealistic horror, dim naturalistic light, muted palette, uneasy negative space, subtle film grain'],
+ anim:['3D animée','Stylised 3D animated feature look, expressive rounded faces, soft global illumination, rich fabric textures, clean readable silhouettes'],
+ anime:['Anime','Hand-drawn anime look, clean line art, cel shading, painted backgrounds, dramatic rim light']};
+const STEPS=[['histoire','Histoire'],['ambiance','Mood board'],['personnages','Personnages'],['decors','Décors'],['photos','Photos'],['videos','Vidéos']];
+const VIEWK={ambiance:['mood'],personnages:['face','body'],decors:['place'],photos:['photo'],videos:['video']};
+const FLAWS={image:['Le visage a changé','Mains ou doigts ratés','Mauvaise tenue','Mauvaise expression','Décor différent','Mauvais cadrage','Lumière ou couleurs','Rendu trop artificiel','Texte ou logo parasite','Personnage en trop'],
+ video:['Le visage change en route','Mains ou corps déformés','Mauvaise action','Caméra non respectée','Mouvement trop rapide','Voix ou dialogue','Mauvais accent','Sous-titres ou musique ajoutés','Objet qui disparaît','Décor qui bouge']};
+const LANGS={'français':'French','anglais':'English','espagnol':'Spanish','arabe':'Arabic','portugais':'Portuguese','italien':'Italian'};
+
+let db=null,assets=null,sample=null,maxImg=0,ready=false,conn='';
+let projects=[],p=blank(),gens={},unsub=null;
+let view='histoire',sel={},drafts={},pend={},busy={},armed='';
+const dirty=new Set(),saving=new Set();let timer;
+
+function blank(){return{id:rid(),name:'',idea:'',style:'drama',lang:'français',total:70,clip:8,title:'',logline:'',theme:'',drama:'',hooks:[],hook:'',styleLock:STYLES.drama[1],chars:[],places:[],shots:[],rules:[],at:Date.now()}}
+function norm(d,id){const b=blank(),o={...b,...structuredClone(d),id};for(const k of['hooks','chars','places','shots','rules'])o[k]=arr(o[k]);return o}
+const label=q=>q.name||q.title||(q.idea?q.idea.slice(0,40):'Histoire sans nom');
+const gk=(k,e)=>p.id+'-'+k+'-'+(e||'x');
+const G=(k,e)=>gens[gk(k,e)]||{status:'todo',tries:0,history:[]};
+const char=i=>p.chars.find(c=>c.id===i),place=i=>p.places.find(c=>c.id===i),shot=i=>p.shots.find(c=>c.id===i);
+const isVideo=k=>k==='video';
+
+/* ---- sauvegarde ---- */
+function mark(key='p'){if(key==='p'){p.at=Date.now();if(!projects.some(q=>q.id===p.id)){projects.unshift(p);listen()}dirty.add('projects/'+p.id)}else dirty.add('gens/'+key);clearTimeout(timer);timer=setTimeout(flush,700)}
+function flush(){for(const path of[...dirty]){if(saving.has(path)||!db)continue;dirty.delete(path);
+  const[c,id]=path.split('/'),body=c==='projects'?projects.find(q=>q.id===id):gens[id];if(!body)continue;
+  saving.add(path);db.doc(path).set(JSON.parse(JSON.stringify(body))).then(()=>{if(conn&&ready){conn='';render()}}).catch(e=>{dirty.add(path);conn=e.code==='quota_exceeded'?'Espace plein : supprime une ancienne histoire pour continuer à enregistrer.':"L'enregistrement a échoué. Garde la page ouverte, je réessaie à ta prochaine modification.";render()}).finally(()=>{saving.delete(path);if(dirty.has(path)&&!conn)setTimeout(flush,300)})}}
+addEventListener('visibilitychange',()=>document.hidden&&flush());
+const sig=(k,e)=>refs(k,e).map(r=>r.name).join('|');
+function setG(k,e,patch){const id=gk(k,e);if(patch.custom)patch.sig=sig(k,e);gens[id]={...G(k,e),...patch,pid:p.id,kind:k,ent:e||''};mark(id)}
+const same=(a,b)=>JSON.stringify(a,Object.keys(a||{}).sort())===JSON.stringify(b,Object.keys(b||{}).sort())&&JSON.stringify(a)===JSON.stringify(b);
+function listen(){unsub?.();unsub=null;if(!db)return;const pid=p.id;
+  unsub=db.collection('gens').where('pid','==',pid).onSnapshot(s=>{if(p.id!==pid)return;let ch=0;for(const d of s.docs){const path='gens/'+d.id;if(dirty.has(path)||saving.has(path)||d.metadata.hasPendingWrites)continue;const v=structuredClone(d.data());v.history=arr(v.history);if(!same(v,gens[d.id])){gens[d.id]=v;ch=1}}if(ch)render()},()=>{conn='Connexion perdue : recharge la page pour retrouver tes images.';render()})}
+function open(id){flush();const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
+
+/* ---- prompts ---- */
+const styleTxt=()=>`${STYLES[p.style]?.[1]||''}. ${p.styleLock===STYLES[p.style]?.[1]?'':p.styleLock}`.trim();
+const rules=v=>p.rules.filter(r=>r.on!==false&&(r.scope===(v?'video':'image')||r.scope==='both')).slice(-8).map(r=>'- '+r.text).join('\n');
+const CLEAN='No text, no captions, no logos, no watermark.';
+const real=()=>['drama','tele','noir','horror'].includes(p.style);
+function refs(k,e){const out=[],add=(rk,re,name,use)=>{const g=G(rk,re);if(g.status==='valid'&&g.asset)out.push({asset:g.asset,name,use})};
+  const mood=()=>add('mood','','Mood board','use only its colour palette, light and grain. Do not copy its people, panels or layout');
+  if(k==='face')mood();
+  if(k==='body'){const c=char(e);add('face',e,'Visage de '+c.name,`${c.name}'s face. Keep facial features, hair and skin tone exactly the same. Ignore the sheet layout and background`);mood()}
+  if(k==='place')mood();
+  if(k==='photo'){const s=shot(e);for(const id of s.who){const c=char(id);if(!c)continue;
+     add('face',id,'Visage de '+c.name,`${c.name}'s face. Keep facial features exactly the same. Ignore the sheet layout and background`);
+     add('body',id,'Tenue de '+c.name,`${c.name}'s body and outfit. Keep every garment, colour and accessory. Ignore the sheet layout and background`)}
+   const pl=place(s.place);if(pl)add('place',s.place,'Décor : '+pl.name,'the location. Keep its architecture, furniture positions and light direction');
+   const i=p.shots.indexOf(s),prev=p.shots.slice(0,i).reverse().find(x=>x.place===s.place&&G('photo',x.id).status==='valid');
+   if(prev)add('photo',prev.id,'Plan '+(p.shots.indexOf(prev)+1),'an earlier shot in the same room. Match its spatial layout, light and colour. Do not copy its framing or poses');
+   mood()}
+  if(k==='video'){const s=shot(e);add('photo',e,'Photo du plan '+(p.shots.indexOf(s)+1),'first frame')}
+  return out}
+function build(k,e){const R=refs(k,e),rt=R.length?'REFERENCE IMAGES\n'+R.map((r,i)=>`Image ${i+1}: ${r.use}.`).join('\n')+'\n\n':'',ru=rules(isVideo(k)),rr=ru?'\n\nCONTINUITY RULES\n'+ru:'';
+  const st=`STYLE\n${styleTxt()}${real()?'\nAvoid: airbrushed skin, HDR, CGI sheen, stock-photo posing.':''}`;
+  if(k==='mood')return`Create one 16:9 cinematic mood board for a vertical short drama titled "${p.title||label(p)}": six clean photographic panels in a tidy 3 by 2 grid with thin even gaps.
+
+STORY WORLD
+${p.logline||p.idea}
+
+PANELS
+1. Wide establishing view of the main location${p.places[0]?': '+p.places[0].lock:''}.
+2. The strongest dramatic moment, seen from behind or in silhouette.
+3. Extreme close-up of one meaningful object from the story.
+4. A second location or time of day${p.places[1]?': '+p.places[1].lock:''}.
+5. Wardrobe fabrics and textures of the characters.
+6. An empty frame that shows only the light, haze and colour palette.
+
+${st}${rr}
+
+All six panels share exactly the same palette, light quality and grain. ${CLEAN}`;
+  if(k==='face'){const c=char(e);return`${rt}Create one 16:9 character reference sheet of a single person, ${c.name}, on a plain neutral light-grey background with soft even studio light.
+
+IDENTITY
+${c.lock}
+
+LAYOUT
+Left half: one large front-facing head-and-shoulders portrait, neutral expression, eyes to camera.
+Right half: a tidy 3 by 2 grid of the same person at the same scale. Three-quarter view, strict profile, joy, anger, fear, tears.
+
+It is the same person in every view: identical face shape, eye colour, nose, mouth, hairline, hair, skin tone, age and distinctive marks. Only the head angle and the expression change.
+
+${st}${rr}
+
+Sharp focus on every face. ${CLEAN}`}
+  if(k==='body'){const c=char(e);return`${rt}Create one 16:9 full-body turnaround sheet of a single person, ${c.name}, on a plain neutral light-grey background with soft even studio light.
+
+IDENTITY
+${c.lock}
+
+OUTFIT
+${c.outfit}
+
+LAYOUT
+Four full-body standing views side by side at the same scale, head to shoes visible, relaxed arms: front, three-quarter, profile, back. Below them, three small close-ups: the main garment texture, the shoes, the accessories.
+
+The face, hair, body proportions and every garment stay identical in all views. Anatomically correct hands with clean finger separation.
+
+${st}${rr}
+
+${CLEAN}`}
+  if(k==='place'){const c=place(e);return`${rt}Create one vertical 9:16 photograph of an empty location with nobody in it: ${c.name}.
+
+LOCATION
+${c.lock}
+
+COMPOSITION
+Wide 24mm view from eye level, straight verticals. The entrance, the main furniture and the light source are all clearly visible, with open floor where actors can stand.
+
+${st}${rr}
+
+One single full-bleed image, no people, no collage. ${CLEAN}`}
+  if(k==='photo'){const s=shot(e),cs=s.who.map(char).filter(Boolean),pl=place(s.place);return`${rt}Create one single vertical 9:16 film frame.
+
+MOMENT
+${s.start}
+
+CHARACTERS
+${cs.map(c=>`${c.name}: ${c.lock} Wearing: ${c.outfit}`).join('\n')||'Nobody is visible.'}
+${cs.length>1?`Exactly ${cs.length} people are in frame, each clearly different in face, hair and clothing.`:cs.length?'This is the only person in frame.':''}
+
+LOCATION
+${pl?pl.name+'. '+pl.lock:'As described in the moment.'}
+
+CAMERA
+${s.camera} Frame it for the first instant of the movement, before the action begins. Keep faces above the lower quarter of the frame.
+
+${st}${rr}
+
+Anatomically correct hands. One full-bleed image, no collage, no split screen. ${CLEAN}`}
+  const s=shot(e),sp=char(s.speaker),n=s.who.map(char).filter(Boolean).map(c=>c.name).join(' and ');
+  return`Use the provided image as the exact first frame. One continuous ${s.dur}-second vertical 9:16 shot, no cuts.
+
+CAMERA
+${s.camera}
+
+ACTION
+${s.action}
+
+${s.line?`DIALOGUE
+${sp?sp.name:'The speaker'} says in ${LANGS[p.lang]||p.lang}, ${s.tone||'natural tone'}: "${s.line}"
+Only ${sp?sp.name:'the speaker'} speaks. Accurate lip sync.`:'DIALOGUE\nNo dialogue. Mouths stay closed.'}
+
+SOUND
+${s.sound||'Natural room tone only.'} No music.
+
+CONTINUITY
+Keep ${n?`the faces, hair and clothing of ${n}`:'every object'}, the room, the light direction and the colours identical to the first frame from start to end. Natural human timing.${rr}
+
+No subtitles, no on-screen text, no extra people.`}
+const promptOf=(k,e)=>G(k,e).custom||build(k,e);
+const missing=(k,e)=>{const m=[],ok=(a,b)=>G(a,b).status==='valid',g0=G(k,e);
+  if(g0.custom&&k!=='video'&&g0.sig!==undefined&&g0.sig!==sig(k,e))m.push('Tes images validées ont changé depuis ce prompt : clique sur « Revenir au prompt automatique ».');
+  if(k!=='mood'&&k!=='video'&&!ok('mood'))m.push('Mood board pas encore validé : les couleurs risquent de varier.');
+  if(k==='face'&&char(e).lock.length<120)m.push('Description du visage courte : ajoute âge, forme du visage, yeux, cheveux, signe distinctif.');
+  if(k==='body'&&!ok('face',e))m.push('Valide d’abord la planche visage de '+char(e).name+'.');
+  if(k==='place'&&place(e).lock.length<100)m.push('Description du décor courte : ajoute meubles, matières et source de lumière.');
+  if(k==='photo'){const s=shot(e);for(const c of s.who.map(char).filter(Boolean))if(!ok('face',c.id)||!ok('body',c.id))m.push('Fiche de '+c.name+' incomplète : valide le visage et la tenue.');
+    if(!place(s.place))m.push('Aucun décor choisi pour ce plan.');else if(!ok('place',s.place))m.push('Décor « '+place(s.place).name+' » pas encore validé.');
+    if(s.who.length>2)m.push('Plus de 2 personnages : Nano Banana 3 garde au plus 4 images de personnages fidèles. Coupe en deux plans si un visage dérive.');if(!s.start)m.push('Décris le moment photographié.')}
+  if(k==='video'){const s=shot(e),w=(s.line||'').split(/\s+/).filter(Boolean).length;if(!ok('photo',e))m.push('Valide d’abord la photo de ce plan : elle sert d’image de départ.');
+    if(w>s.dur*2.4)m.push(`Dialogue trop long : ${w} mots pour ${s.dur} s. Vise ${Math.floor(s.dur*2.2)} mots au maximum.`);if(!s.action)m.push('Décris l’action.')}
+  return m};
+const settings=k=>k==='video'?[['Type','Vidéo, image de départ'],['Modèle','Omni Flash 1.2'],['Format','9:16']]:[['Type','Image'],['Modèle','Nano Banana 3'],['Taille','2K'],['Format',k==='photo'||k==='place'?'9:16':'16:9']];
+
+/* ---- IA ---- */
+const ERR={not_granted:"Tu n'as pas autorisé Claude sur cette page. Recharge-la pour l'activer.",rate_limited:'Limite d’utilisation atteinte. Réessaie dans un moment.',refused:'Claude a refusé cette demande. Reformule ton texte.',invalid_json:'La réponse était incomplète. Relance.',image_rejected:'Cette image ne passe pas. Essaie en JPEG ou PNG.',session_expired:'Reconnecte-toi à Claude puis recharge.',images_unavailable:'Claude ne peut pas voir les images ici.'};
+async function ask(key,txt,prompt,images){if(!sample){toast("L'IA n'est pas disponible dans cette vue. Tu peux tout remplir à la main.");return null}
+  if(busy[key])return null;const ctl=new AbortController();busy[key]={txt,ctl};render();
+  try{const o={signal:ctl.signal,cache:false};if(images?.length&&maxImg)o.images=images.slice(0,maxImg);return await sample.json(prompt,o)}
+  catch(e){if(e.code!=='cancelled')toast(ERR[e.code]||'La connexion à Claude a coupé. Relance.');return null}
+  finally{delete busy[key];render()}}
+const ctx=()=>JSON.stringify({title:p.title,idea:p.idea,logline:p.logline,theme:p.theme,drama:p.drama,hook:p.hook,style:styleTxt(),dialogueLanguage:p.lang});
+const JS='Reply with only one JSON object. No other text.';
+async function makeContext(){const q=p,r=await ask('ctx','J’écris le contexte, les hooks, les personnages et les décors',`You are a showrunner for viral vertical TikTok dramas and an expert in prompts for Google Nano Banana 3. Develop this idea. Respect every detail the author gives; invent only what is missing.
+IDEA (may be raw French notes): ${JSON.stringify(q.idea)}
+STYLE: ${STYLES[q.style][1]}
+TOTAL LENGTH: ${q.total} seconds. Every character is fictional; never use a real celebrity.
+Return {"title":French,"logline":French, 1-2 sentences,"theme":French, short,"drama":French, the conflict and the twist,"hooks":[3 different opening hooks in French, each one concrete image or line for the first 2 seconds],"chars":[1-4 of {"name":first name,"role":French, short,"lock":English 60-90 words, permanent physical identity: exact age, ethnicity or skin tone, face shape, eyes, brows, nose, mouth, hair, build, two distinctive marks. No clothing, no emotion,"outfit":English 30-50 words, every garment with exact colour and material, shoes, accessories}],"places":[1-3 of {"name":French,"lock":English 50-80 words: architecture, fixed furniture and position left/right/back, materials, colours, light source and direction}],"styleLock":English 30-50 words: palette with concrete colours, light, lens feel, grain}
+Make characters visually very different from one another. ${JS}`);
+  if(!r)return;for(const k of['title','logline','theme','drama'])q[k]=str(r[k]);q.hooks=arr(r.hooks).map(h=>str(h)).filter(Boolean).slice(0,3);q.hook=q.hooks[0]||'';q.styleLock=str(r.styleLock)||q.styleLock;
+  q.chars=arr(r.chars).slice(0,4).map(c=>({id:rid(),name:str(c.name,60)||'Personnage',role:str(c.role,200),lock:str(c.lock),outfit:str(c.outfit)}));
+  q.places=arr(r.places).slice(0,3).map(c=>({id:rid(),name:str(c.name,80)||'Décor',lock:str(c.lock)}));q.shots=[];keep(q)}
+function keep(q){q.at=Date.now();dirty.add('projects/'+q.id);if(!projects.includes(q))projects.unshift(q);flush();render()}
+async function makeShots(){const q=p,n=Math.max(2,Math.round(q.total/q.clip)),r=await ask('shots','Je découpe l’histoire en '+n+' plans',`You are a director of viral vertical short dramas. Cut this story into exactly ${n} shots of at most ${q.clip} seconds, each one generated separately from a still first frame.
+STORY: ${ctx()}
+CHARACTERS: ${JSON.stringify(q.chars.map(c=>({name:c.name,role:c.role})))}
+PLACES: ${JSON.stringify(q.places.map(c=>c.name))}
+Rules: shot 1 delivers the chosen hook within 2 seconds. Every shot adds new information or a new emotion. Place the turn at about two thirds. End on an open question that makes people want the next episode. One simple physical action and one camera move per shot. At most 2 characters per shot. Vary shot sizes. Dialogue at most ${Math.floor(q.clip*2)} words in ${q.lang}, one speaker per shot, some shots silent.
+Return {"shots":[{"title":French, 2-5 words,"beat":French, what the viewer learns or feels,"dur":one of 4,6,8,10,"place":exact place name,"who":[exact character names visible],"start":English 30-50 words, the frozen first frame: positions left/right, distance to furniture, pose, gaze, expression, props,"action":English, what moves after that frame, in order, ending with the final position,"camera":English: shot size, lens, angle, one named movement with speed,"speaker":exact name or "","line":dialogue in ${q.lang} or "","tone":English, how it is said,"sound":English, ambience and one sound effect}]}. ${JS}`);
+  if(!r)return;const by=(l,n)=>l.find(c=>c.name.toLowerCase()===str(n).toLowerCase())?.id||'';
+  const S=arr(r.shots).slice(0,24).map(s=>({id:rid(),title:str(s.title,80)||'Plan',beat:str(s.beat),dur:[4,6,8,10].includes(+s.dur)?+s.dur:q.clip,place:by(q.places,s.place),who:arr(s.who).map(n=>by(q.chars,n)).filter(Boolean),start:str(s.start),action:str(s.action),camera:str(s.camera),speaker:by(q.chars,s.speaker),line:str(s.line,300),tone:str(s.tone,200),sound:str(s.sound,400)}));
+  if(!S.length)return toast('Aucun plan reçu. Relance.');q.shots=S;keep(q)}
+async function blobs(list){const out=[];for(const r of list){try{const b=await(await fetch('/_blob/'+r.asset)).blob();if(b.type.startsWith('image/'))out.push({...r,blob:b})}catch{}}return out}
+const entOf=(k,e)=>k==='face'||k==='body'?char(e):k==='place'?place(e):k==='mood'?null:shot(e);
+const nameOf=(k,e)=>{const x=entOf(k,e);return k==='mood'?'Mood board':k==='face'?'Visage de '+x.name:k==='body'?'Tenue de '+x.name:k==='place'?x.name:'Plan '+(p.shots.indexOf(x)+1)+' : '+x.title};
+
+async function validate(k,e){const key=gk(k,e),pd=pend[key];if(!pd)return;const q=p,old=G(k,e).asset;
+  if(!assets){toast('Je ne peux pas enregistrer d’image dans cette vue. Ouvre la page depuis ton compte.');return}
+  if(busy['up'+key])return;busy['up'+key]={txt:'J’enregistre l’image validée'};render();let up;
+  try{up=await assets.upload(pd.main)}catch(x){toast(x.code==='quota_or_state'?'Espace d’images plein : supprime une ancienne histoire.':'L’image ne s’est pas enregistrée. Réessaie.');return}finally{delete busy['up'+key];render()}
+  if(p!==q)return;
+  const used=promptOf(k,e);setG(k,e,{status:'valid',asset:up.id,used,fix:null});delete pend[key];delete drafts[key];if(old)assets.delete(old).catch(()=>{});flush();render();
+  if(isVideo(k)){toast('Plan validé.');return}
+  const x=entOf(k,e),img=[pd.main];let r;
+  if(k==='photo'){r=await ask(key,'Je regarde ta photo et j’écris le prompt vidéo',`This image is the approved first frame of a ${x.dur}-second vertical shot. Write the best image-to-video prompt for Google Omni Flash 1.2, in English, based on what is REALLY visible in the image (positions, hands, gaze, props), so nothing contradicts it.
+SHOT PLAN: ${JSON.stringify({action:x.action,camera:x.camera,speaker:char(x.speaker)?.name||'',line:x.line,dialogueLanguage:LANGS[p.lang]||p.lang,tone:x.tone,sound:x.sound,duration:x.dur})}
+STORY: ${ctx()}
+PERMANENT RULES: ${rules(true)||'none'}
+Structure with these plain headings: opening sentence saying the provided image is the exact first frame of one continuous ${x.dur}-second 9:16 shot with no cuts; CAMERA; ACTION with rough timing that fits the duration; DIALOGUE (quote the line word for word in its language, name who speaks, others keep mouths closed); SOUND (no music); CONTINUITY (identify each person by what is visible, list what must stay identical). End with: No subtitles, no on-screen text, no extra people. Do not re-describe static details beyond what identifies people. One main action only.
+Return {"prompt":string}. ${JS}`,img);
+    if(p===q&&str(r?.prompt,6000)){setG('video',e,{custom:str(r.prompt,6000),auto:true});flush();render();toast('Photo validée. Le prompt vidéo est prêt.')}return}
+  const what={mood:'the colour palette with concrete colours, light quality and direction, contrast, lens feel and grain. 40-60 words. Do not mention people or panels',face:`the permanent physical identity of ${x?.name}: apparent age, skin tone, face shape, eyes, brows, nose, mouth, hairline, hair, distinctive marks with left or right side. 60-90 words. No clothing, no emotion`,body:`the complete outfit of ${x?.name}: each garment with exact colour, material and fit, shoes, accessories and where they are worn. 40-60 words. No face description`,place:'the location: architecture, fixed furniture and its position left, right or back, materials, colours, light source and direction. 60-90 words. No people'}[k];
+  r=await ask(key,'Je regarde ton image pour préciser la fiche',`The author approved this reference image. Rewrite the locked description so it matches the image exactly; when the text and the image differ, the image wins. Describe in English ${what}.
+CURRENT DESCRIPTION: ${JSON.stringify(k==='mood'?q.styleLock:k==='body'?x.outfit:x.lock)}
+Return {"lock":string}. ${JS}`,img);
+  const lock=str(r?.lock);if(!lock||p!==q)return;const f=k==='body'?'outfit':k==='mood'?'styleLock':'lock',o=k==='mood'?q:x,was=o[f];o[f]=lock;mark();render();
+  toast('Fiche mise à jour d’après ton image.','Annuler',()=>{o[f]=was;mark();render()})}
+
+async function refuse(k,e){const key=gk(k,e),d=drafts[key]||{},pd=pend[key],q=p,v=isVideo(k),cur=promptOf(k,e),g=G(k,e);
+  if(!d.text?.trim()&&!d.flaws?.length&&!pd){toast('Dis-moi ce qui ne va pas, ou dépose le résultat raté.');return}
+  const shots=pd?pd.frames:[],rf=refs(k,e),got=await blobs(rf.slice(0,Math.max(0,maxImg-shots.length))),imgs=[...shots,...got.map(x=>x.blob)];
+  if(p!==q)return;
+  const r=await ask(key,'Je corrige le prompt',`You repair prompts for ${v?'Google Omni Flash 1.2 (image to video, the approved photo is the first frame)':'Google Nano Banana 3'}. The author tested the prompt below in Google Flow and refused the result.
+AUTHOR'S CORRECTION (top priority, apply it literally): ${JSON.stringify(d.text||'')}
+DEFECTS TICKED: ${JSON.stringify(d.flaws||[])}
+PROMPT USED: ${JSON.stringify(cur)}
+${shots.length?`IMAGES: the first ${shots.length} ${v?'are frames of the failed clip in time order':'is the failed image'}.`:'No failed result was supplied.'} ${got.length?'Then come the approved references: '+got.map(x=>x.name+' = '+x.use).join('; ')+'.':''}
+EARLIER ATTEMPTS THAT FAILED: ${JSON.stringify(arr(g.history).slice(-4).map(h=>h.note))}
+Method: find the defect${shots.length?' in the image and compare it with the references':''}; locate the sentence that is missing, vague or contradictory; change that part and leave everything that works word for word. Put the corrected point early and state it positively and concretely (what must be seen, where, how). Never pile up negatives. Keep the reference image numbering and headings. ${v?'If the action does not fit the duration, simplify it. Keep the dialogue unless the author changes it.':''}
+Return {"diagnosis":French, 1-2 simple sentences: what failed and what you changed,"prompt":the full corrected English prompt,${v?'':'"edit":a short English instruction to retouch the failed image itself: one precise change, then "Keep everything else identical: face, pose, camera angle, light and background. Change nothing else.",  "best":"edit" if the image is good except for one local defect, else "redo",'}"rule":a short English rule that prevents this defect in ALL later ${v?'clips':'images'} of the project, or "" if it only concerns this one,"ruleFr":the same rule in French or ""}. ${JS}`,imgs);
+  const np=str(r?.prompt,8000);if(!np||p!==q)return;
+  const note=[d.text,...(d.flaws||[])].filter(Boolean).join(' · ')||'Défaut trouvé sur l’image';
+  setG(k,e,{status:'retry',tries:(g.tries||0)+1,custom:np,auto:false,history:[...arr(g.history),{prompt:cur,note,at:Date.now()}].slice(-15),fix:{diag:str(r.diagnosis),edit:!v&&pd?str(r.edit):'',best:r.best==='edit'&&pd?'edit':'redo'}});
+  const rule=str(r.rule,300);if(rule&&!p.rules.some(x=>x.text===rule)){p.rules.push({id:rid(),text:rule,fr:str(r.ruleFr,300)||rule,scope:v?'video':'image',on:true});mark()}
+  delete drafts[key];delete pend[key];flush();render();toast('Prompt corrigé. Reteste-le dans Flow.')}
+
+/* ---- images ---- */
+function shrink(src,w,h){const m=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*m);c.height=Math.max(1,h*m);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.9))}
+async function take(file,k,e){const key=gk(k,e);if(!file)return;sel[view]=k+'-'+e;const vid=file.type.startsWith('video/');
+  if(vid&&!isVideo(k)||!vid&&!file.type.startsWith('image/')){toast('Dépose une image'+(isVideo(k)?' ou un clip MP4.':'.'));return}
+  const url=URL.createObjectURL(file);busy['rd'+key]={txt:'Je lis ton fichier'};render();
+  try{let frames=[];if(vid){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const ev=n=>new Promise((ok,no)=>{const t=setTimeout(no,15000);v.addEventListener(n,()=>{clearTimeout(t);ok()},{once:true});v.addEventListener('error',no,{once:true})});
+      const m=ev('loadeddata');v.src=url;await m;const D=isFinite(v.duration)?v.duration:4;for(const f of[.03,.35,.65,.96]){const s=ev('seeked');v.currentTime=D*f;await s;frames.push(await shrink(v,v.videoWidth,v.videoHeight))}}
+    else{const i=new Image();i.src=url;await i.decode();frames=[await shrink(i,i.naturalWidth,i.naturalHeight)]}
+    pend[key]={frames,main:frames[0],url,vid}}
+  catch{URL.revokeObjectURL(url);toast('Je n’arrive pas à lire ce fichier. Essaie en JPEG, PNG ou MP4.')}finally{delete busy['rd'+key];render()}}
+
+/* ---- affichage ---- */
+const inp=(b,l,v,o={})=>{const id='f-'+b.replace(/\./g,'-');return`<label for="${id}">${l}${o.opts?`<select id="${id}" data-b="${b}">${o.opts.map(([a,t])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`:o.rows?`<textarea id="${id}" data-b="${b}" rows="${o.rows}" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea>`:`<input id="${id}" data-b="${b}" value="${esc(v)}" placeholder="${esc(o.ph||'')}">`}</label>`};
+const btn=(a,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${t}</button>`;
+const kill=(a,t)=>btn(a,armed===a?'Confirmer la suppression':t,armed===a?'hot':'link');
+const items=v=>{const o=[];if(v==='ambiance')o.push(['mood','']);if(v==='personnages')for(const c of p.chars)o.push(['face',c.id],['body',c.id]);if(v==='decors')for(const c of p.places)o.push(['place',c.id]);if(v==='photos')for(const s of p.shots)o.push(['photo',s.id]);if(v==='videos')for(const s of p.shots)o.push(['video',s.id]);return o};
+const cur=()=>{const L=items(view);return L.find(([k,e])=>k+'-'+e===sel[view])||L.find(([k,e])=>G(k,e).status!=='valid')||L[0]};
+function busyBar(){const b=Object.entries(busy);return b.map(([k,x])=>`<div class="busy" role="status">${esc(x.txt)}…${x.ctl?btn('stop:'+k,'Arrêter'):''}</div>`).join('')}
+function vStory(){const sum=p.shots.reduce((a,s)=>a+s.dur,0);return`
+<div class="head"><div><h2>${esc(p.title||'Raconte ton histoire')}</h2><p class="soft">${p.title?esc(p.logline):'Écris ton idée comme elle vient : personnages, lieu, drama, détails. L’IA complète ce qui manque.'}</p></div></div>
+<section class="box">${inp('idea','Ton idée',p.idea,{rows:6,ph:'Ex. : Une femme de ménage découvre dans le manoir où elle travaille une photo d’elle enfant…'})}
+<div class="three">${inp('style','Style',p.style,{opts:Object.entries(STYLES).map(([k,v])=>[k,v[0]])})}${inp('lang','Langue des dialogues',p.lang,{opts:Object.keys(LANGS).map(l=>[l,l[0].toUpperCase()+l.slice(1)])})}${inp('total','Durée de l’histoire',p.total,{opts:[[30,'30 s'],[45,'45 s'],[70,'1 min 10'],[90,'1 min 30'],[120,'2 min']]})}${inp('clip','Durée max. d’un clip',p.clip,{opts:[4,6,8,10].map(n=>[n,n+' s'])})}</div>
+<div class="row">${btn('ctx',p.chars.length?(armed==='ctx'?'Confirmer : tout remplacer':'Refaire le contexte'):'Créer le contexte',p.chars.length&&armed!=='ctx'?'':'hot',busy.ctx||!p.idea.trim()?'disabled':'')}${!p.idea?btn('ex','Essayer avec un exemple'):''}<span class="soft small">${armed==='ctx'?'Personnages, décors et plans seront remplacés.':p.total<60?'TikTok ne rémunère que les vidéos d’une minute ou plus.':''}</span></div></section>
+${p.hooks.length?`<section class="box"><h3>Choisis ton hook</h3><div class="hooks">${p.hooks.map((h,i)=>btn('hook:'+i,esc(h),'',`aria-pressed="${h===p.hook}"`)).join('')}</div>${inp('hook','Hook retenu, modifiable',p.hook,{rows:2})}
+<div class="two">${inp('title','Titre',p.title)}${inp('theme','Thématique',p.theme)}${inp('logline','Résumé',p.logline,{rows:3})}${inp('drama','Drama et retournement',p.drama,{rows:3})}</div>
+<div class="row">${btn('shots',p.shots.length?(armed==='shots'?'Confirmer : remplacer les plans':'Refaire le découpage'):'Découper en plans',p.shots.length&&armed!=='shots'?'':'hot',busy.shots?'disabled':'')}</div></section>`:''}
+${p.shots.length?`<section class="box"><div class="head"><h3>${p.shots.length} plans, ${sum} secondes</h3>${btn('go:ambiance','Passer au mood board','hot')}</div>${p.shots.map((s,i)=>`<div class="shot"><div class="head"><div><h3>${i+1}. ${esc(s.title)}</h3><p class="soft">${esc(s.beat)}</p></div><div class="row">${btn('up:'+s.id,'Monter','link',i?'':'disabled')}${kill('delshot:'+s.id,'Supprimer')}</div></div>
+<details id="d-${s.id}"><summary>Modifier ce plan</summary>${shotForm(s)}</details></div>`).join('')}<div class="row">${btn('addshot','Ajouter un plan')}</div></section>`:''}
+${p.rules.length?`<section class="box"><h3>Ce que l’outil a appris de tes corrections</h3><p class="soft">Ces règles sont ajoutées à tous les prompts suivants de cette histoire.</p>${p.rules.map(r=>`<div class="row"><span style="flex:1 1 260px">${esc(r.fr||r.text)} <span class="soft small">(${r.scope==='video'?'vidéos':'images'})</span></span>${btn('delrule:'+r.id,'Retirer','link')}</div>`).join('')}</section>`:''}
+${projects.some(q=>q.id===p.id)?`<div>${kill('delproj','Supprimer cette histoire')}</div>`:''}`}
+const shotForm=s=>`<div class="three">${inp(`shots.${s.id}.title`,'Titre',s.title)}${inp(`shots.${s.id}.dur`,'Durée',s.dur,{opts:[4,6,8,10].map(n=>[n,n+' s'])})}${inp(`shots.${s.id}.place`,'Décor',s.place,{opts:[['','Aucun'],...p.places.map(c=>[c.id,c.name])]})}${inp(`shots.${s.id}.speaker`,'Qui parle',s.speaker,{opts:[['','Personne'],...p.chars.map(c=>[c.id,c.name])]})}</div>
+<div><p class="small" style="font-weight:600;margin-bottom:6px">Personnages visibles</p><div class="chips">${p.chars.map(c=>btn(`who:${s.id}:${c.id}`,esc(c.name),'',`aria-pressed="${s.who.includes(c.id)}"`)).join('')}</div></div>
+<div class="two">${inp(`shots.${s.id}.start`,'Image de départ (anglais)',s.start,{rows:4})}${inp(`shots.${s.id}.action`,'Action (anglais)',s.action,{rows:4})}${inp(`shots.${s.id}.camera`,'Caméra (anglais)',s.camera,{rows:3})}${inp(`shots.${s.id}.sound`,'Son (anglais)',s.sound,{rows:3})}${inp(`shots.${s.id}.line`,'Dialogue',s.line,{rows:2})}${inp(`shots.${s.id}.tone`,'Ton de la voix (anglais)',s.tone,{rows:2})}</div>`;
+const TITLES={ambiance:['Mood board','Il fixe les couleurs et la lumière de toute l’histoire.'],personnages:['Personnages','Deux planches par personnage : le visage avec ses expressions, puis la tenue sous tous les angles.'],decors:['Décors','Chaque lieu est photographié vide, pour rester identique d’un plan à l’autre.'],photos:['Photos des plans','L’image de départ de chaque clip, construite avec tes références validées.'],videos:['Vidéos','L’outil anime la photo que tu as validée.']};
+function vGen(){const L=items(view),c=cur(),[t,d]=TITLES[view];
+  const head=`<div class="head"><div><h2>${t}</h2><p class="soft">${d}</p></div>${view==='personnages'?btn('addchar','Ajouter un personnage'):view==='decors'?btn('addplace','Ajouter un décor'):''}</div>`;
+  if(!c)return head+`<section class="box"><h3>${view==='photos'||view==='videos'?'Aucun plan pour l’instant':'Rien à générer pour l’instant'}</h3><p class="soft">Commence par l’étape Histoire : l’outil prépare les personnages, les décors et les plans.</p><div class="row">${btn('go:histoire','Aller à Histoire','hot')}</div></section>`;
+  const[k,e]=c,g=G(k,e),key=gk(k,e),R=refs(k,e),W=missing(k,e),pd=pend[key],dr=drafts[key]||{},x=entOf(k,e),v=isVideo(k),wait=busy[key]||busy['up'+key]||busy['rd'+key];
+  const next=()=>{const i=L.findIndex(y=>y[0]===k&&y[1]===e),n=L.slice(i+1).concat(L.slice(0,i)).find(y=>G(...y).status!=='valid');if(n)return btn('sel:'+n[0]+'-'+n[1],'Suivant : '+esc(nameOf(...n)),'hot');const s=STEPS[STEPS.findIndex(q=>q[0]===view)+1];return s?btn('go:'+s[0],'Étape suivante : '+s[1],'hot'):''};
+  return head+(L.length>1?`<div class="tabs" id="tabs">${L.map(([a,b])=>btn('sel:'+a+'-'+b,`<span class="dot ${G(a,b).status}"></span>${esc(a==='photo'||a==='video'?'Plan '+(p.shots.indexOf(shot(b))+1):nameOf(a,b))}`,'',`aria-pressed="${a===k&&b===e}" aria-label="${esc(nameOf(a,b))}, ${{valid:'validé',retry:'à retester'}[G(a,b).status]||'à faire'}"`)).join('')}</div>`:'')+
+`<div class="bench"><section class="box"><h3>${esc(nameOf(k,e))}</h3>${v||k==='photo'?`<p class="soft">${esc(x.beat)}</p>`:''}
+${g.status==='retry'&&g.fix?`<div class="fix"><p><b>Essai ${(g.tries||0)+1}.</b> ${esc(g.fix.diag)}</p>${g.fix.edit?`<p><b>${g.fix.best==='edit'?'Conseillé : retouche l’image ratée':'Ou retouche l’image ratée'}</b><br><span class="soft">Dans Flow, ouvre cette image et colle :</span></p><div class="ver">${esc(g.fix.edit)}</div><div class="row">${btn('copyedit','Copier la retouche',g.fix.best==='edit'?'hot':'')}</div>`:''}</div>`:''}
+<div class="set">${settings(k).map(([a,b])=>`<span>${a} <b>${b}</b></span>`).join('')}${v?`<span>Durée <b>${x.dur} s</b></span>`:''}</div>
+${R.length?`<div><p class="small" style="font-weight:600;margin-bottom:8px">${v?'Image de départ':'Images à joindre dans Flow, dans cet ordre'}</p><div class="refs">${R.map((r,i)=>`<figure><img src="/_blob/${esc(r.asset)}" alt="">${v?'':i+1+'. '}${esc(r.name)}</figure>`).join('')}</div></div>`:''}
+${W.length?`<ul class="warn">${W.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+<label for="prompt">Prompt<textarea id="prompt" class="prompt" spellcheck="false">${esc(promptOf(k,e))}</textarea></label>
+<div class="row">${btn('copy','Copier le prompt',g.fix?.best==='edit'?'':'hot')}${g.custom?btn('auto','Revenir au prompt automatique','link'):''}</div>
+${v&&x.line?'<p class="soft small">Pour garder la même voix d’un clip à l’autre, crée la voix du personnage dans Flow et passe en mode Ingrédients avec la photo validée.</p>':''}
+${k==='mood'?`<details id="d-e"><summary>Modifier la fiche de style</summary>${inp('styleLock','Style verrouillé (anglais)',p.styleLock,{rows:4})}</details>`:k==='photo'||v?`<details id="d-e"><summary>Modifier ce plan</summary>${shotForm(x)}</details>`:`<details id="d-e"${x.lock?'':' open'}><summary>Modifier la fiche</summary>${inp(`${k==='place'?'places':'chars'}.${e}.name`,'Nom',x.name)}${k==='body'?inp(`chars.${e}.outfit`,'Tenue verrouillée (anglais)',x.outfit,{rows:4}):inp(`${k==='place'?'places':'chars'}.${e}.lock`,'Description verrouillée (anglais)',x.lock,{rows:5})}${kill((k==='place'?'delplace:':'delchar:')+e,k==='place'?'Supprimer ce décor':'Supprimer ce personnage')}</details>`}
+${arr(g.history).length?`<details id="d-h"><summary>Versions refusées (${g.history.length})</summary>${g.history.map((h,i)=>`<p><b>${i+1}.</b> ${esc(h.note)} ${btn('back:'+i,'Reprendre ce prompt','link')}</p>`).join('')}</details>`:''}
+</section>
+<section class="box"><h3>${g.status==='valid'&&!pd?'Validé':'Résultat obtenu dans Flow'}</h3>
+<label class="drop" id="drop" for="file">${pd?(pd.vid?`<video src="${pd.url}" controls muted playsinline></video>`:`<img src="${pd.url}" alt="Résultat à juger">`):g.status==='valid'&&g.asset?`<img src="/_blob/${esc(g.asset)}" alt="${esc(nameOf(k,e))}, validé">`:`<span><b>${v?'Dépose le clip ou une capture':'Dépose l’image'}</b><span class="soft small">Glisser, coller (Ctrl ou Cmd + V) ou toucher ici</span></span>`}<input id="file" class="sr" type="file" accept="image/png,image/jpeg,image/webp${v?',video/mp4,video/webm':''}"></label>
+${g.status==='valid'&&!pd?`<p class="soft">${v?'Ce plan est terminé.':'Cette image sert de référence aux prompts suivants. Dépose une autre image pour la remplacer.'}</p><div class="row">${next()}${btn('unval','Annuler la validation','link')}</div>`:`
+<div class="row">${btn('valid','Valider','ok',!pd||wait?'disabled':'')}${pd?btn('clear','Retirer le fichier','link'):`<span class="soft small">Dépose le résultat pour pouvoir le valider.</span>`}</div>
+<div style="border-top:1px solid var(--line);padding-top:16px;display:grid;gap:12px"><h3>Pas bon ? Dis ce qu’il faut corriger</h3><div class="chips">${FLAWS[v?'video':'image'].map((f,i)=>btn('flaw:'+i,f,'',`aria-pressed="${!!dr.flaws?.includes(f)}"`)).join('')}</div>
+<label for="corr">Ta correction<textarea id="corr" rows="4" placeholder="Ex. : elle doit avoir les cheveux attachés et regarder la porte, pas la caméra">${esc(dr.text||'')}</textarea></label>
+<div class="row">${btn('refuse','Refuser et corriger le prompt','hot',wait?'disabled':'')}</div></div>`}
+</section></div>`}
+function render(){const a=document.activeElement,id=a?.id,s=a?.selectionStart,z=a?.selectionEnd,op=[...document.querySelectorAll('main details[open]')].map(d=>d.id),tx=$('tabs')?.scrollLeft,fx=$('film').scrollLeft;
+  $('pick').innerHTML=(projects.includes(p)?'':`<option value="">Nouvelle histoire</option>`)+projects.map(q=>`<option value="${esc(q.id)}"${q===p?' selected':''}>${esc(label(q))}</option>`).join('');
+  $('film').innerHTML=p.shots.length?p.shots.map((x,i)=>{const v=G('video',x.id),f=G('photo',x.id),as=v.asset&&v.status==='valid'?v.asset:f.status==='valid'?f.asset:'';return`<button data-a="film:${x.id}" class="${v.status==='valid'?'done':''}" aria-label="Plan ${i+1}, ${esc(x.title)}">${as?`<img src="/_blob/${esc(as)}" alt="">`:''}<span>${i+1}. ${esc(x.title)}</span></button>`}).join(''):'<p class="soft">Ta pellicule se remplira ici, plan par plan, avec tes images validées.</p>';
+  $('nav').innerHTML=STEPS.map(([k,t])=>{const L=items(k),n=L.filter(y=>G(...y).status==='valid').length;return btn('go:'+k,t+(L.length?`<b>${n}/${L.length}</b>`:''),'',k===view?'aria-current="step"':'')}).join('');
+  $('main').innerHTML=(conn?`<div class="busy">${esc(conn)}</div>`:'')+busyBar()+(!ready?'<p class="soft">Je charge tes histoires…</p>':view==='histoire'?vStory():vGen());
+  for(const d of op){const el=d&&$(d);if(el)el.open=true}if($('tabs'))$('tabs').scrollLeft=tx||0;$('film').scrollLeft=fx;
+  const n=id&&$(id);if(n&&n!==document.activeElement){n.focus({preventScroll:true});try{if(s!=null)n.setSelectionRange(s,z)}catch{}}}
+let tt;function toast(m,b,fn){const t=$('toast');t.textContent=m;if(b){const x=document.createElement('button');x.textContent=b;x.onclick=()=>{t.hidden=true;fn()};t.append(x)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,b?9000:5000)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copié. Colle-le dans Flow.')}catch{const e=$('prompt');e?.focus();e?.select();toast('Copie bloquée : le texte est sélectionné, copie-le à la main.')}}
+
+/* ---- actions ---- */
+function go(v){view=v;armed='';if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render()}
+async function purge(list){for(const[k,e]of list){const id=gk(k,e),g=gens[id];if(!g)continue;dirty.delete('gens/'+id);delete gens[id];if(g.asset&&assets)assets.delete(g.asset).catch(()=>{});db?.doc('gens/'+id).delete().catch(()=>{})}}
+const swap=()=>Object.values(gens).filter(g=>g.pid===p.id).map(g=>[g.kind,g.ent]);
+async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(...c),was=armed;armed='';
+  const sure=()=>{if(was===a)return true;armed=a;render();return false};
+  switch(n){
+  case'go':go(i);scrollTo(0,0);break;
+  case'ex':p.idea='Une jeune femme de ménage travaille dans un grand manoir. Un soir d’orage, elle trouve dans le bureau du patron une photo d’elle enfant. Le patron, froid et élégant, la surprend. On découvre à la fin qu’il la cherche depuis vingt ans, mais pas pour la raison qu’elle croit.';mark();render();break;
+  case'ctx':if(p.chars.length&&!sure())return;if(p.chars.length)await purge(swap());makeContext();break;
+  case'shots':if(p.shots.length&&!sure())return;if(p.shots.length)await purge(swap().filter(g=>g[0]==='photo'||g[0]==='video'));makeShots();break;
+  case'hook':p.hook=p.hooks[i];mark();render();break;
+  case'film':sel.photos='photo-'+i;sel.videos='video-'+i;go(view==='videos'||G('photo',i).status==='valid'?'videos':'photos');break;
+  case'sel':sel[view]=i;render();break;
+  case'who':{const s=shot(i);s.who=s.who.includes(j)?s.who.filter(x=>x!==j):[...s.who,j];mark();render();break}
+  case'up':{const x=p.shots.findIndex(s=>s.id===i);if(x>0)p.shots.splice(x-1,0,p.shots.splice(x,1)[0]);mark();render();break}
+  case'addshot':p.shots.push({id:rid(),title:'Nouveau plan',beat:'',dur:+p.clip,place:p.places[0]?.id||'',who:[],start:'',action:'',camera:'Medium shot, 50mm, slow push-in.',speaker:'',line:'',tone:'',sound:''});mark();render();break;
+  case'addchar':{const c={id:rid(),name:'Nouveau personnage',role:'',lock:'',outfit:''};p.chars.push(c);sel.personnages='face-'+c.id;mark();render();break}
+  case'addplace':{const c={id:rid(),name:'Nouveau décor',lock:''};p.places.push(c);sel.decors='place-'+c.id;mark();render();break}
+  case'delshot':if(!sure())return;await purge([['photo',i],['video',i]]);p.shots=p.shots.filter(s=>s.id!==i);mark();render();break;
+  case'delchar':if(!sure())return;await purge([['face',i],['body',i]]);p.chars=p.chars.filter(s=>s.id!==i);for(const s of p.shots){s.who=s.who.filter(x=>x!==i);if(s.speaker===i)s.speaker=''}mark();render();break;
+  case'delplace':if(!sure())return;await purge([['place',i]]);p.places=p.places.filter(s=>s.id!==i);for(const s of p.shots)if(s.place===i)s.place='';mark();render();break;
+  case'delrule':p.rules=p.rules.filter(r=>r.id!==i);mark();render();break;
+  case'delproj':{if(!sure())return;const id=p.id;await purge(swap());dirty.delete('projects/'+id);projects=projects.filter(q=>q.id!==id);db?.doc('projects/'+id).delete().catch(()=>{});p=projects[0]||blank();view='histoire';listen();render();break}
+  case'copy':copy(promptOf(...c));break;
+  case'copyedit':copy(G(...c).fix.edit);break;
+  case'auto':setG(...c,{custom:'',auto:false});render();break;
+  case'back':{const h=G(...c).history[i];setG(...c,{custom:h.prompt,fix:null});render();toast('Ancien prompt repris.');break}
+  case'flaw':{const f=FLAWS[isVideo(c[0])?'video':'image'][i],d=drafts[key]??={text:'',flaws:[]};d.flaws=arr(d.flaws).includes(f)?d.flaws.filter(x=>x!==f):[...arr(d.flaws),f];render();break}
+  case'clear':delete pend[key];render();break;
+  case'valid':validate(...c);break;
+  case'refuse':sel[view]=c.join('-');refuse(...c);break;
+  case'unval':setG(...c,{status:'todo'});render();break;
+  case'stop':{const q=a.slice(5);busy[q]?.ctl?.abort();break}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
+document.addEventListener('input',e=>{const t=e.target,b=t.dataset?.b;
+  if(t.id==='corr'){(drafts[gk(...cur())]??={text:'',flaws:[]}).text=t.value;return}
+  if(t.id==='prompt'){setG(...cur(),{custom:t.value,auto:false});return}
+  if(!b)return;const[r,i,f]=b.split('.'),num=v=>/^(dur|total|clip)$/.test(f||r)?+v:v;
+  if(f){const o=p[r].find(x=>x.id===i);if(o)o[f]=num(t.value)}else{p[r]=num(t.value);if(r==='style'&&(!p.chars.length||Object.values(STYLES).some(s=>s[1]===p.styleLock)))p.styleLock=STYLES[p.style][1]}
+  mark();if(t.tagName==='SELECT')render();else if(r==='idea'){const c=document.querySelector('[data-a=ctx]');if(c)c.disabled=!p.idea.trim()||!!busy.ctx}
+  else if(VIEWK[view]){const pr=$('prompt'),c=cur();if(pr&&c&&!G(...c).custom)pr.value=build(...c)}});
+document.addEventListener('change',e=>{if(e.target.id==='file')take(e.target.files[0],...cur());if(e.target.id==='pick'&&e.target.value)open(e.target.value)});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(x=>/^(image|video)\//.test(x.type));if(f&&VIEWK[view]&&cur()){e.preventDefault();take(f,...cur())}});
+for(const n of['dragover','dragleave','drop'])document.addEventListener(n,e=>{if(!e.dataTransfer)return;e.preventDefault();$('drop')?.classList.toggle('over',n==='dragover');if(n==='drop'&&e.dataTransfer.files[0]&&VIEWK[view]&&cur())take(e.dataTransfer.files[0],...cur())});
+$('newp').onclick=()=>{flush();p=blank();sel={};listen();go('histoire');$('f-idea')?.focus()};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view&&STEPS.some(s=>s[0]===h))go(h)});
+
+/* ---- démarrage ---- */
+async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?location.hash.slice(1):h?.view||'histoire';sel=h?.sel||{};drafts=h?.drafts||{};
+  let last=h?.pid;try{last??=localStorage.flowp}catch{}render();
+  const C=window.claude,use=n=>C?.use?C.use(n).catch(()=>null):Promise.resolve(null);
+  use('assets').then(a=>assets=a);use('sample').then(async s=>{sample=s;if(s)maxImg=(await s.limits().catch(()=>null))?.images?.maxCount||0});
+  db=await use('db');if(!db){ready=true;conn='Aperçu sans sauvegarde : ouvre la page avec ton compte Claude pour garder ton travail.';render();return}
+  let first=true;const t=setTimeout(()=>{if(!ready){conn='Tes histoires tardent à charger. Vérifie ta connexion.';render()}},10000);
+  db.collection('projects').onSnapshot(s=>{let ch=false;const ids=new Set();for(const d of s.docs){ids.add(d.id);const path='projects/'+d.id,ex=projects.find(q=>q.id===d.id);if(ex&&(dirty.has(path)||saving.has(path)||busy.ctx||busy.shots))continue;const v=norm(d.data(),d.id);if(!ex){projects.push(v);ch=true}else if(JSON.stringify(v)!==JSON.stringify(ex)&&v.at>ex.at){Object.assign(ex,v);ch=true}}
+    if(s.metadata.fromCache&&!s.docs.length)return;clearTimeout(t);projects.sort((a,b)=>b.at-a.at);
+    if(first){first=false;ready=true;conn='';ch=true;const q=projects.find(x=>x.id===last)||projects[0];if(q&&!projects.includes(p)&&!p.idea){p=q;listen()}}
+    if(ch)render()},()=>{clearTimeout(t);ready=true;conn='Connexion à tes histoires perdue. Recharge la page.';render()})}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,sel,drafts,pid:p.id}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
