@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio prompts Flow</title>
-<meta name="claude:search" content="Atelier de prompts pour créer des histoires vidéo verticales avec Google Flow. On écrit son idée, on obtient tous les prompts prêts à copier en anglais, puis on avance du mood board aux personnages, aux décors, aux photos et aux vidéos. Chaque image validée devient une référence pour les prompts suivants, et chaque refus produit un prompt corrigé. Interface sombre rouge profond avec pellicule de plans. Aussi appelé générateur de prompts, storyboard IA, Nano Banana, Omni.">
+<meta name="claude:search" content="Atelier de prompts pour créer des histoires vidéo verticales avec Google Flow. On écrit son idée, on obtient tous les prompts prêts à copier en anglais, puis on avance du mood board aux personnages, aux décors, aux photos et aux vidéos. On peut ajouter des plans de coupe B-roll à chaque scène. Chaque image validée devient une référence pour les prompts suivants, et chaque refus produit un prompt corrigé. Interface sombre rouge profond avec pellicule de plans. Aussi appelé générateur de prompts, storyboard IA, Nano Banana, Omni.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#240a11;--deep:#19060b;--panel:#35121b;--field:#1d080d;--line:#5d2935;--ink:#fff3ee;--soft:#dcb3ad;--hot:#ff6b57;--hotink:#2a0508;--ok:#a9ead0;--okink:#05261a}
@@ -33,6 +33,7 @@ textarea{resize:vertical;line-height:1.5}select option{background:var(--field)}
 .film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .film span{position:relative;font-size:13px;line-height:1.2;padding:18px 6px 6px;text-align:left;background:linear-gradient(transparent,#19060bee 45%)}
 .film .done{border:2px solid var(--ok)}
+.film .b{width:64px;height:114px;align-self:end}.br{margin-left:clamp(12px,3vw,32px)}
 .film p{align-self:center;max-width:52ch}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
 nav button{flex:none;border:0;border-radius:0;border-bottom:3px solid transparent;min-height:52px;color:var(--soft)}
@@ -102,6 +103,11 @@ const gk=(k,e)=>p.id+'-'+k+'-'+(e||'x');
 const G=(k,e)=>gens[gk(k,e)]||{status:'todo',tries:0,history:[]};
 const char=i=>p.chars.find(c=>c.id===i),place=i=>p.places.find(c=>c.id===i),shot=i=>p.shots.find(c=>c.id===i);
 const isVideo=k=>k==='video';
+const root=x=>x.broll&&shot(x.parent)||x,mains=()=>p.shots.filter(x=>!x.broll),kids=i=>p.shots.filter(x=>x.broll&&x.parent===i);
+const num=x=>x.broll?(mains().indexOf(root(x))+1)+String.fromCharCode(65+kids(x.parent).indexOf(x)):String(mains().indexOf(x)+1);
+const shotName=x=>(x.broll?'B-roll ':'Plan ')+num(x);
+const BTYPES={auto:['Le plus utile pour la scène','the insert that best clarifies the scene or raises its tension'],object:['Gros plan sur un objet','an extreme close-up of one meaningful object'],hands:['Mains ou geste','a close-up of hands performing one precise gesture'],reaction:['Réaction d’un visage','a silent close-up reaction of one character'],place:['Détail ou ambiance du décor','an atmospheric detail of the location, without characters'],wide:['Plan large de situation','a wide shot that shows where everyone and everything is'],pov:['Vue subjective','a point-of-view shot, exactly what one character sees'],back:['Souvenir ou image mentale','a short visual memory or imagined image linked to what is being said']};
+let bf=null;
 
 /* ---- sauvegarde ---- */
 function mark(key='p'){if(key==='p'){p.at=Date.now();if(!projects.some(q=>q.id===p.id)){projects.unshift(p);listen()}dirty.add('projects/'+p.id)}else dirty.add('gens/'+key);clearTimeout(timer);timer=setTimeout(flush,700)}
@@ -114,7 +120,7 @@ function setG(k,e,patch){const id=gk(k,e);if(patch.custom)patch.sig=sig(k,e);gen
 const same=(a,b)=>JSON.stringify(a,Object.keys(a||{}).sort())===JSON.stringify(b,Object.keys(b||{}).sort())&&JSON.stringify(a)===JSON.stringify(b);
 function listen(){unsub?.();unsub=null;if(!db)return;const pid=p.id;
   unsub=db.collection('gens').where('pid','==',pid).onSnapshot(s=>{if(p.id!==pid)return;let ch=0;for(const d of s.docs){const path='gens/'+d.id;if(dirty.has(path)||saving.has(path)||d.metadata.hasPendingWrites)continue;const v=structuredClone(d.data());v.history=arr(v.history);if(!same(v,gens[d.id])){gens[d.id]=v;ch=1}}if(ch)render()},()=>{conn='Connexion perdue : recharge la page pour retrouver tes images.';render()})}
-function open(id){flush();const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
+function open(id){flush();bf=null;const q=projects.find(x=>x.id===id);if(!q)return;p=q;sel={};armed='';try{localStorage.flowp=id}catch{}listen();render()}
 
 /* ---- prompts ---- */
 const styleTxt=()=>`${STYLES[p.style]?.[1]||''}. ${p.styleLock===STYLES[p.style]?.[1]?'':p.styleLock}`.trim();
@@ -130,10 +136,10 @@ function refs(k,e){const out=[],add=(rk,re,name,use)=>{const g=G(rk,re);if(g.sta
      add('face',id,'Visage de '+c.name,`${c.name}'s face. Keep facial features exactly the same. Ignore the sheet layout and background`);
      add('body',id,'Tenue de '+c.name,`${c.name}'s body and outfit. Keep every garment, colour and accessory. Ignore the sheet layout and background`)}
    const pl=place(s.place);if(pl)add('place',s.place,'Décor : '+pl.name,'the location. Keep its architecture, furniture positions and light direction');
-   const i=p.shots.indexOf(s),prev=p.shots.slice(0,i).reverse().find(x=>x.place===s.place&&G('photo',x.id).status==='valid');
-   if(prev)add('photo',prev.id,'Plan '+(p.shots.indexOf(prev)+1),'an earlier shot in the same room. Match its spatial layout, light and colour. Do not copy its framing or poses');
+   const i=p.shots.indexOf(s),par=s.broll&&shot(s.parent),prev=par?(G('photo',par.id).status==='valid'?par:null):p.shots.slice(0,i).reverse().find(x=>!x.broll&&x.place===s.place&&G('photo',x.id).status==='valid');
+   if(prev)add('photo',prev.id,shotName(prev),par?'the main shot of this same moment. Match its objects, clothing, location, light and colour exactly. Create a new, different framing':'an earlier shot in the same room. Match its spatial layout, light and colour. Do not copy its framing or poses');
    mood()}
-  if(k==='video'){const s=shot(e);add('photo',e,'Photo du plan '+(p.shots.indexOf(s)+1),'first frame')}
+  if(k==='video'){const s=shot(e);add('photo',e,'Photo, '+shotName(s),'first frame')}
   return out}
 const toon=()=>!real();
 const LITERAL=()=>toon()?`
@@ -249,11 +255,13 @@ ${st}${rr}
 
 OUTPUT
 One single full-bleed vertical 9:16 image. The place is completely empty: no people, no characters, no silhouettes. No collage. ${CLEAN}`}
-  if(k==='photo'){const s=shot(e),cs=s.who.map(char).filter(Boolean),pl=place(s.place);return`${rt}TASK
-Create one single vertical 9:16 film frame. It is the exact first frame of a ${s.dur}-second video clip, so every pose must be ready to move.
+  if(k==='photo'){const s=shot(e),cs=s.who.map(char).filter(Boolean),pl=place(s.place);const main=s.broll&&shot(s.parent);return`${rt}TASK
+Create one single vertical 9:16 film frame. It is the exact first frame of a ${s.dur}-second video clip, so every pose must be ready to move.${s.broll?`
+This is a B-roll insert that will be edited over a main shot. It shows one single idea, understood in under one second. One clear subject fills the frame and nothing competes with it.`:''}
 
 MOMENT
-${s.start}
+${s.start}${main?`
+Context, the main shot this insert belongs to (for story logic only, do not recreate its framing): ${main.start} ${main.action}`:''}
 
 CHARACTERS IN FRAME
 ${cast(cs)||'No character is visible.'}
@@ -267,7 +275,7 @@ CAMERA AND COMPOSITION
 ${s.camera} Show the starting framing of that move, before any movement begins. Compose for a phone screen: the main face or action sits in the upper-middle area, and the lower quarter stays free of important details because app captions cover it. Clear separation between subject and background.
 
 PERFORMANCE
-The emotion reads at first glance through the eyes, brows, mouth and hands. The gaze goes exactly where the moment says. The body weight is believable and the feet or seat are firmly in contact with the ground.
+${s.broll?`Show only what the moment describes. If just the hands or one part of a character is visible, frame that part alone and never reveal the whole character; use the identity and wardrobe text only to match skin or surface texture, colours and sleeves. Contact between hands, objects and surfaces is physically exact.`:`The emotion reads at first glance through the eyes, brows, mouth and hands. The gaze goes exactly where the moment says. The body weight is believable and the feet or seat are firmly in contact with the ground.`}
 ${s.tone?'Emotional tone of the scene: '+s.tone:''}
 
 LIGHT
@@ -279,7 +287,8 @@ OUTPUT
 One full-bleed vertical 9:16 image. Hands complete and cleanly formed, objects held in a physically believable way. No collage, no split screen, no border. ${CLEAN}`}
   const s=shot(e),sp=char(s.speaker),cs=s.who.map(char).filter(Boolean),n=cs.map(c=>c.name).join(' and ');
   return`TASK
-Animate the provided image. Use it as the exact first frame. One continuous vertical 9:16 shot of ${s.dur} seconds, with no cuts and no transitions.
+Animate the provided image. Use it as the exact first frame. One continuous vertical 9:16 shot of ${s.dur} seconds, with no cuts and no transitions.${s.broll?`
+This is a B-roll insert that will be edited over the dialogue of a main shot. Keep one single, simple and readable movement.`:''}
 
 CAMERA
 ${s.camera} One single camera move, steady and smooth from start to end, at constant speed.
@@ -291,7 +300,7 @@ Last second: the movement settles and the final expression holds, so the clip ca
 The movement has natural weight, anticipation and follow-through. Nothing teleports, appears or disappears.
 
 PERFORMANCE
-Emotion is carried by the eyes and brows first, then by the body. ${s.tone?'Mood: '+s.tone:''}
+${s.broll?'Small, restrained and precise movement. Nothing outside the described action moves, and no other part of a character enters the frame.':'Emotion is carried by the eyes and brows first, then by the body.'} ${s.tone?'Mood: '+s.tone:''}
 
 ${s.line?`DIALOGUE
 ${sp?sp.name:'The speaker'} says in ${LANGS[p.lang]||p.lang}, with a natural native accent: "${s.line}"
@@ -352,9 +361,25 @@ Return {"shots":[{"title":French, 2-5 words,"beat":French, what the viewer learn
   if(!r)return;const by=(l,n)=>l.find(c=>c.name.toLowerCase()===str(n).toLowerCase())?.id||'';
   const S=arr(r.shots).slice(0,24).map(s=>({id:rid(),title:str(s.title,80)||'Plan',beat:str(s.beat),dur:[4,6,8,10].includes(+s.dur)?+s.dur:q.clip,place:by(q.places,s.place),who:arr(s.who).map(n=>by(q.chars,n)).filter(Boolean),start:str(s.start),action:str(s.action),camera:str(s.camera),speaker:by(q.chars,s.speaker),line:str(s.line,300),tone:str(s.tone,200),sound:str(s.sound,400)}));
   if(!S.length)return toast('Aucun plan reçu. Relance.');q.shots=S;if(p===q){view='prompts';history.replaceState(null,'','#prompts');scrollTo(0,0)}keep(q)}
+async function makeBroll(){const q=p,f={...bf},m=shot(f.id);if(!m)return;
+  const blank=()=>({id:rid(),broll:true,parent:m.id,title:'B-roll',beat:f.text||'',dur:4,place:m.place,who:[],start:'',action:'',camera:'Extreme close-up, 85mm, slow push-in.',speaker:'',line:'',tone:m.tone,sound:''});
+  let S;if(!sample)S=[blank()];else{const r=await ask('broll','Je prépare le B-roll',`You are the editor and director of a viral vertical short drama. Create exactly ${f.n} B-roll insert shot${f.n>1?'s, each clearly different from the others':''} that make the main shot below more precise and more vivid on screen. Each insert is generated separately from a still first frame and edited over the main shot, whose dialogue keeps playing.
+WHAT THE AUTHOR WANTS TO SHOW (top priority, apply it literally, may be French): ${JSON.stringify(f.text||'')}
+TYPE OF INSERT: ${BTYPES[f.type][1]}
+MAIN SHOT: ${JSON.stringify({title:m.title,beat:m.beat,start:m.start,action:m.action,camera:m.camera,line:m.line,place:place(m.place)?.name||'',who:m.who.map(i=>char(i)?.name)})}
+INSERTS ALREADY MADE FOR THIS SHOT, do not repeat them: ${JSON.stringify(kids(m.id).map(x=>x.title+': '+x.start))}
+STORY: ${ctx()}
+CHARACTERS: ${JSON.stringify(q.chars.map(c=>({name:c.name,lock:c.lock,outfit:c.outfit})))}
+PLACES: ${JSON.stringify(q.places)}
+Rules: one idea, one subject, one tiny movement per insert. No dialogue. Keep the same props, clothing, location and light as the main shot. Choose a shot size clearly different from the main shot so the cut works. If only hands or a part of a character is visible, still list that character in "who" and describe the skin and sleeve so they match.
+Return {"shots":[{"title":French, 2-5 words,"beat":French, what this insert makes clearer,"dur":4 or 6,"place":exact place name,"who":[exact names visible, even partly],"start":English 50-80 words, the frozen first frame: subject, exact position in frame, materials, surface details, what is out of focus behind it,"action":English, the one small movement and how it ends,"camera":English: shot size, lens, angle, focus, one slow named movement,"tone":English mood,"sound":English, one precise close sound and the ambience}]}. ${JS}`);
+    if(!r||p!==q||!shot(m.id))return;const by=(l,n)=>l.find(c=>c.name.toLowerCase()===str(n).toLowerCase())?.id||'';
+    S=arr(r.shots).slice(0,f.n).map(x=>({...blank(),title:str(x.title,80)||'B-roll',beat:str(x.beat),dur:+x.dur===6?6:4,place:by(q.places,x.place)||m.place,who:arr(x.who).map(n=>by(q.chars,n)).filter(Boolean),start:str(x.start),action:str(x.action),camera:str(x.camera),tone:str(x.tone,200),sound:str(x.sound,400)}));
+    if(!S.length)return toast('Aucun B-roll reçu. Relance.')}
+  q.shots.splice(q.shots.indexOf(m)+1+kids(m.id).length,0,...S);bf=null;sel.photos='photo-'+S[0].id;sel.videos='video-'+S[0].id;keep(q);go('photos');scrollTo(0,0);toast(S.length>1?S.length+' B-roll ajoutés. Leurs prompts sont prêts.':'B-roll ajouté. Son prompt est prêt.')}
 async function blobs(list){const out=[];for(const r of list){try{const b=await(await fetch('/_blob/'+r.asset)).blob();if(b.type.startsWith('image/'))out.push({...r,blob:b})}catch{}}return out}
 const entOf=(k,e)=>k==='face'||k==='body'?char(e):k==='place'?place(e):k==='mood'?null:shot(e);
-const nameOf=(k,e)=>{const x=entOf(k,e);return k==='mood'?'Mood board':k==='face'?'Visage de '+x.name:k==='body'?'Tenue de '+x.name:k==='place'?x.name:'Plan '+(p.shots.indexOf(x)+1)+' : '+x.title};
+const nameOf=(k,e)=>{const x=entOf(k,e);return k==='mood'?'Mood board':k==='face'?'Visage de '+x.name:k==='body'?'Tenue de '+x.name:k==='place'?x.name:shotName(x)+' : '+x.title};
 
 async function validate(k,e){const key=gk(k,e),pd=pend[key];if(!pd)return;const q=p,old=G(k,e).asset;
   if(!assets){toast('Je ne peux pas enregistrer d’image dans cette vue. Ouvre la page depuis ton compte.');return}
@@ -415,7 +440,7 @@ const kill=(a,t)=>btn(a,armed===a?'Confirmer la suppression':t,armed===a?'hot':'
 const items=v=>{const o=[];if(v==='ambiance')o.push(['mood','']);if(v==='personnages')for(const c of p.chars)o.push(['face',c.id],['body',c.id]);if(v==='decors')for(const c of p.places)o.push(['place',c.id]);if(v==='photos')for(const s of p.shots)o.push(['photo',s.id]);if(v==='videos')for(const s of p.shots)o.push(['video',s.id]);return o};
 const cur=()=>{const L=items(view);return L.find(([k,e])=>k+'-'+e===sel[view])||L.find(([k,e])=>G(k,e).status!=='valid')||L[0]};
 function busyBar(){const b=Object.entries(busy);return b.map(([k,x])=>`<div class="busy" role="status">${esc(x.txt)}…${x.ctl?btn('stop:'+k,'Arrêter'):''}</div>`).join('')}
-function vStory(){const sum=p.shots.reduce((a,s)=>a+s.dur,0);return`
+function vStory(){const sum=mains().reduce((a,s)=>a+s.dur,0);return`
 <div class="head"><div><h2>${esc(p.title||'Raconte ton histoire')}</h2><p class="soft">${p.title?esc(p.logline):'Écris ton idée comme elle vient : personnages, lieu, drama, détails. L’IA complète ce qui manque.'}</p></div></div>
 <section class="box">${inp('idea','Ton idée',p.idea,{rows:6,ph:'Ex. : Une femme de ménage découvre dans le manoir où elle travaille une photo d’elle enfant…'})}
 <div class="three">${inp('style','Style',p.style,{opts:Object.entries(STYLES).map(([k,v])=>[k,v[0]])})}${inp('lang','Langue des dialogues',p.lang,{opts:Object.keys(LANGS).map(l=>[l,l[0].toUpperCase()+l.slice(1)])})}${inp('total','Durée de l’histoire',p.total,{opts:[[30,'30 s'],[45,'45 s'],[70,'1 min 10'],[90,'1 min 30'],[120,'2 min']]})}${inp('clip','Durée max. d’un clip',p.clip,{opts:[4,6,8,10].map(n=>[n,n+' s'])})}</div>
@@ -423,23 +448,26 @@ function vStory(){const sum=p.shots.reduce((a,s)=>a+s.dur,0);return`
 ${p.hooks.length?`<section class="box"><h3>Choisis ton hook</h3><div class="hooks">${p.hooks.map((h,i)=>btn('hook:'+i,esc(h),'',`aria-pressed="${h===p.hook}"`)).join('')}</div>${inp('hook','Hook retenu, modifiable',p.hook,{rows:2})}
 <div class="two">${inp('title','Titre',p.title)}${inp('theme','Thématique',p.theme)}${inp('logline','Résumé',p.logline,{rows:3})}${inp('drama','Drama et retournement',p.drama,{rows:3})}</div>
 <div class="row">${btn('shots',p.shots.length?(armed==='shots'?'Confirmer : remplacer les plans':'Refaire le découpage'):'Découper en plans',p.shots.length&&armed!=='shots'?'':'hot',busy.shots?'disabled':'')}</div></section>`:''}
-${p.shots.length?`<section class="box"><div class="head"><h3>${p.shots.length} plans, ${sum} secondes</h3>${btn('go:prompts','Voir mes prompts à coller','hot')}</div>${p.shots.map((s,i)=>`<div class="shot"><div class="head"><div><h3>${i+1}. ${esc(s.title)}</h3><p class="soft">${esc(s.beat)}</p></div><div class="row">${btn('up:'+s.id,'Monter','link',i?'':'disabled')}${kill('delshot:'+s.id,'Supprimer')}</div></div>
-<details id="d-${s.id}"><summary>Modifier ce plan</summary>${shotForm(s)}</details></div>`).join('')}<div class="row">${btn('addshot','Ajouter un plan')}</div></section>`:''}
+${p.shots.length?`<section class="box"><div class="head"><h3>${mains().length} plans, ${sum} secondes${p.shots.length>mains().length?`, et ${p.shots.length-mains().length} B-roll`:''}</h3>${btn('go:prompts','Voir mes prompts à coller','hot')}</div>${p.shots.map((s,i)=>`<div class="shot${s.broll?' br':''}"><div class="head"><div><h3>${s.broll?shotName(s)+' : ':num(s)+'. '}${esc(s.title)}</h3><p class="soft">${esc(s.beat)}</p></div><div class="row">${btn('up:'+s.id,'Monter','link',(s.broll?kids(s.parent).indexOf(s):i)?'':'disabled')}${kids(s.id).length&&armed==='delshot:'+s.id?'<span class="soft small">Ses B-roll partent aussi.</span>':''}${kill('delshot:'+s.id,'Supprimer')}</div></div>
+<details id="d-${s.id}"><summary>Modifier ce plan</summary>${shotForm(s)}</details>${s.broll?'':brUI(s)}</div>`).join('')}<div class="row">${btn('addshot','Ajouter un plan')}</div></section>`:''}
 ${p.rules.length?`<section class="box"><h3>Ce que l’outil a appris de tes corrections</h3><p class="soft">Ces règles sont ajoutées à tous les prompts suivants de cette histoire.</p>${p.rules.map(r=>`<div class="row"><span style="flex:1 1 260px">${esc(r.fr||r.text)} <span class="soft small">(${r.scope==='video'?'vidéos':'images'})</span></span>${btn('delrule:'+r.id,'Retirer','link')}</div>`).join('')}</section>`:''}
 ${projects.some(q=>q.id===p.id)?`<div>${kill('delproj','Supprimer cette histoire')}</div>`:''}`}
+const brUI=x=>{const m=root(x);if(bf?.id!==m.id)return`<div>${btn('br:'+m.id,'Ajouter un B-roll')}</div>`;return`<div class="fix"><h3>B-roll pour le plan ${num(m)}</h3><label for="br-text">Que veux-tu montrer ?<textarea id="br-text" rows="3" placeholder="Facultatif. Ex. : les billets qui glissent hors de l’enveloppe, en très gros plan">${esc(bf.text)}</textarea></label>
+<div class="three"><label for="br-type">Type de plan<select id="br-type">${Object.entries(BTYPES).map(([k,v])=>`<option value="${k}"${k===bf.type?' selected':''}>${v[0]}</option>`).join('')}</select></label><label for="br-n">Nombre<select id="br-n">${[1,2,3].map(n=>`<option${n===bf.n?' selected':''}>${n}</option>`).join('')}</select></label></div>
+<div class="row">${btn('mkbr','Créer le B-roll','hot',busy.broll?'disabled':'')}${btn('brx','Fermer','link')}</div></div>`};
 const shotForm=s=>`<div class="three">${inp(`shots.${s.id}.title`,'Titre',s.title)}${inp(`shots.${s.id}.dur`,'Durée',s.dur,{opts:[4,6,8,10].map(n=>[n,n+' s'])})}${inp(`shots.${s.id}.place`,'Décor',s.place,{opts:[['','Aucun'],...p.places.map(c=>[c.id,c.name])]})}${inp(`shots.${s.id}.speaker`,'Qui parle',s.speaker,{opts:[['','Personne'],...p.chars.map(c=>[c.id,c.name])]})}</div>
 <div><p class="small" style="font-weight:600;margin-bottom:6px">Personnages visibles</p><div class="chips">${p.chars.map(c=>btn(`who:${s.id}:${c.id}`,esc(c.name),'',`aria-pressed="${s.who.includes(c.id)}"`)).join('')}</div></div>
 <div class="two">${inp(`shots.${s.id}.start`,'Image de départ (anglais)',s.start,{rows:4})}${inp(`shots.${s.id}.action`,'Action (anglais)',s.action,{rows:4})}${inp(`shots.${s.id}.camera`,'Caméra (anglais)',s.camera,{rows:3})}${inp(`shots.${s.id}.sound`,'Son (anglais)',s.sound,{rows:3})}${inp(`shots.${s.id}.line`,'Dialogue',s.line,{rows:2})}${inp(`shots.${s.id}.tone`,'Ton de la voix (anglais)',s.tone,{rows:2})}</div>`;
 const GROUPS=[['mood','Mood board','ambiance','Commence ici. Il fixe les couleurs et la lumière.'],['face,body','Personnages','personnages','Joins le mood board validé, puis le visage validé pour la tenue.'],['place','Décors','decors','Chaque lieu vide, pour qu’il ne change pas d’un plan à l’autre.'],['photo','Photos des plans','photos','Joins les fiches et le décor validés. Le prompt se précise à chaque validation.'],['video','Vidéos','videos','Pars de la photo validée de chaque plan.']];
 function vPrompts(){const all=GROUPS.flatMap(g=>items(g[2]));if(!p.chars.length&&!p.shots.length)return`<div class="head"><div><h2>Tes prompts à coller dans Flow</h2><p class="soft">Ils apparaîtront ici dès que ton histoire est créée.</p></div></div><div>${btn('go:histoire','Écrire mon histoire','hot')}</div>`;
-  return`<div class="head"><div><h2>${all.length} prompts à coller dans Flow</h2><p class="soft">Copie un prompt, colle-le dans Flow, puis valide ou corrige le résultat. Avance de haut en bas : chaque image validée rend la suite plus précise.</p></div></div>`+GROUPS.map(([,t,v,d])=>{const L=items(v);return L.length?`<section class="box"><div><h3>${t}</h3><p class="soft">${d}</p></div>${L.map(([k,e])=>{const g=G(k,e),R=refs(k,e);return`<div class="shot"><div class="head"><div><h3><span class="dot ${g.status}"></span>${esc(nameOf(k,e))}</h3><p class="set">${settings(k).map(([,b])=>`<b>${b}</b>`).join('')}${k==='video'?`<b>${shot(e).dur} s</b>`:''}<span>${{valid:'Validé',retry:'Corrigé, à retester'}[g.status]||'À générer'}</span></p></div><div class="row">${btn(`cp:${k}:${e}`,'Copier',g.status==='valid'?'':'hot',`aria-label="Copier le prompt, ${esc(nameOf(k,e))}"`)}${btn(`work:${k}:${e}`,'Valider ou corriger')}</div></div>${R.length?`<p class="soft small">À joindre, dans l’ordre : ${R.map((r,i)=>(i+1)+'. '+esc(r.name)).join(', ')}</p>`:''}<div class="ver" tabindex="0">${esc(promptOf(k,e))}</div></div>`}).join('')}</section>`:''}).join('')}
+  return`<div class="head"><div><h2>${all.length} prompts à coller dans Flow</h2><p class="soft">Copie un prompt, colle-le dans Flow, puis valide ou corrige le résultat. Avance de haut en bas : chaque image validée rend la suite plus précise.</p></div></div>`+GROUPS.map(([,t,v,d])=>{const L=items(v);return L.length?`<section class="box"><div><h3>${t}</h3><p class="soft">${d}</p></div>${L.map(([k,e])=>{const g=G(k,e),R=refs(k,e);return`<div class="shot"><div class="head"><div><h3><span class="dot ${g.status}"></span>${esc(nameOf(k,e))}</h3><p class="set">${settings(k).map(([,b])=>`<b>${b}</b>`).join('')}${k==='video'?`<b>${shot(e).dur} s</b>`:''}<span>${{valid:'Validé',retry:'Corrigé, à retester'}[g.status]||'À générer'}</span></p></div><div class="row">${btn(`cp:${k}:${e}`,'Copier',g.status==='valid'?'':'hot',`aria-label="Copier le prompt, ${esc(nameOf(k,e))}"`)}${btn(`work:${k}:${e}`,'Valider ou corriger')}</div></div>${R.length?`<p class="soft small">À joindre, dans l’ordre : ${R.map((r,i)=>(i+1)+'. '+esc(r.name)).join(', ')}</p>`:''}<div class="ver" tabindex="0">${esc(promptOf(k,e))}</div>${k==='photo'&&!shot(e).broll?brUI(shot(e)):''}</div>`}).join('')}</section>`:''}).join('')}
 const TITLES={ambiance:['Mood board','Il fixe les couleurs et la lumière de toute l’histoire.'],personnages:['Personnages','Deux planches par personnage : le visage avec ses expressions, puis la tenue sous tous les angles.'],decors:['Décors','Chaque lieu est photographié vide, pour rester identique d’un plan à l’autre.'],photos:['Photos des plans','L’image de départ de chaque clip, construite avec tes références validées.'],videos:['Vidéos','L’outil anime la photo que tu as validée.']};
 function vGen(){const L=items(view),c=cur(),[t,d]=TITLES[view];
   const head=`<div class="head"><div><h2>${t}</h2><p class="soft">${d}</p></div>${view==='personnages'?btn('addchar','Ajouter un personnage'):view==='decors'?btn('addplace','Ajouter un décor'):''}</div>`;
   if(!c)return head+`<section class="box"><h3>${view==='photos'||view==='videos'?'Aucun plan pour l’instant':'Rien à générer pour l’instant'}</h3><p class="soft">Commence par l’étape Histoire : l’outil prépare les personnages, les décors et les plans.</p><div class="row">${btn('go:histoire','Aller à Histoire','hot')}</div></section>`;
   const[k,e]=c,g=G(k,e),key=gk(k,e),R=refs(k,e),W=missing(k,e),pd=pend[key],dr=drafts[key]||{},x=entOf(k,e),v=isVideo(k),wait=busy[key]||busy['up'+key]||busy['rd'+key];
   const next=()=>{const i=L.findIndex(y=>y[0]===k&&y[1]===e),n=L.slice(i+1).concat(L.slice(0,i)).find(y=>G(...y).status!=='valid');if(n)return btn('sel:'+n[0]+'-'+n[1],'Suivant : '+esc(nameOf(...n)),'hot');const s=STEPS[STEPS.findIndex(q=>q[0]===view)+1];return s?btn('go:'+s[0],'Étape suivante : '+s[1],'hot'):''};
-  return head+(L.length>1?`<div class="tabs" id="tabs">${L.map(([a,b])=>btn('sel:'+a+'-'+b,`<span class="dot ${G(a,b).status}"></span>${esc(a==='photo'||a==='video'?'Plan '+(p.shots.indexOf(shot(b))+1):nameOf(a,b))}`,'',`aria-pressed="${a===k&&b===e}" aria-label="${esc(nameOf(a,b))}, ${{valid:'validé',retry:'à retester'}[G(a,b).status]||'à faire'}"`)).join('')}</div>`:'')+
+  return head+(L.length>1?`<div class="tabs" id="tabs">${L.map(([a,b])=>btn('sel:'+a+'-'+b,`<span class="dot ${G(a,b).status}"></span>${esc(a==='photo'||a==='video'?shotName(shot(b)):nameOf(a,b))}`,'',`aria-pressed="${a===k&&b===e}" aria-label="${esc(nameOf(a,b))}, ${{valid:'validé',retry:'à retester'}[G(a,b).status]||'à faire'}"`)).join('')}</div>`:'')+
 `<div class="bench"><section class="box"><h3>${esc(nameOf(k,e))}</h3>${v||k==='photo'?`<p class="soft">${esc(x.beat)}</p>`:''}
 ${g.status==='retry'&&g.fix?`<div class="fix"><p><b>Essai ${(g.tries||0)+1}.</b> ${esc(g.fix.diag)}</p>${g.fix.edit?`<p><b>${g.fix.best==='edit'?'Conseillé : retouche l’image ratée':'Ou retouche l’image ratée'}</b><br><span class="soft">Dans Flow, ouvre cette image et colle :</span></p><div class="ver">${esc(g.fix.edit)}</div><div class="row">${btn('copyedit','Copier la retouche',g.fix.best==='edit'?'hot':'')}</div>`:''}</div>`:''}
 <div class="set">${settings(k).map(([a,b])=>`<span>${a} <b>${b}</b></span>`).join('')}${v?`<span>Durée <b>${x.dur} s</b></span>`:''}</div>
@@ -448,6 +476,7 @@ ${W.length?`<ul class="warn">${W.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''
 <label for="prompt">Prompt<textarea id="prompt" class="prompt" spellcheck="false">${esc(promptOf(k,e))}</textarea></label>
 <div class="row">${btn('copy','Copier le prompt',g.fix?.best==='edit'?'':'hot')}${g.custom?btn('auto','Revenir au prompt automatique','link'):''}</div>
 ${v&&x.line?'<p class="soft small">Pour garder la même voix d’un clip à l’autre, crée la voix du personnage dans Flow et passe en mode Ingrédients avec la photo validée.</p>':''}
+${k==='photo'||v?brUI(x):''}
 ${k==='mood'?`<details id="d-e"><summary>Modifier la fiche de style</summary>${inp('styleLock','Style verrouillé (anglais)',p.styleLock,{rows:4})}</details>`:k==='photo'||v?`<details id="d-e"><summary>Modifier ce plan</summary>${shotForm(x)}</details>`:`<details id="d-e"${x.lock?'':' open'}><summary>Modifier la fiche</summary>${inp(`${k==='place'?'places':'chars'}.${e}.name`,'Nom',x.name)}${k==='body'?inp(`chars.${e}.outfit`,'Tenue verrouillée (anglais)',x.outfit,{rows:4}):inp(`${k==='place'?'places':'chars'}.${e}.lock`,'Description verrouillée (anglais)',x.lock,{rows:5})}${kill((k==='place'?'delplace:':'delchar:')+e,k==='place'?'Supprimer ce décor':'Supprimer ce personnage')}</details>`}
 ${arr(g.history).length?`<details id="d-h"><summary>Versions refusées (${g.history.length})</summary>${g.history.map((h,i)=>`<p><b>${i+1}.</b> ${esc(h.note)} ${btn('back:'+i,'Reprendre ce prompt','link')}</p>`).join('')}</details>`:''}
 </section>
@@ -461,7 +490,7 @@ ${g.status==='valid'&&!pd?`<p class="soft">${v?'Ce plan est terminé.':'Cette im
 </section></div>`}
 function render(){const a=document.activeElement,id=a?.id,s=a?.selectionStart,z=a?.selectionEnd,op=[...document.querySelectorAll('main details[open]')].map(d=>d.id),tx=$('tabs')?.scrollLeft,fx=$('film').scrollLeft;
   $('pick').innerHTML=(projects.includes(p)?'':`<option value="">Nouvelle histoire</option>`)+projects.map(q=>`<option value="${esc(q.id)}"${q===p?' selected':''}>${esc(label(q))}</option>`).join('');
-  $('film').innerHTML=p.shots.length?p.shots.map((x,i)=>{const v=G('video',x.id),f=G('photo',x.id),as=v.asset&&v.status==='valid'?v.asset:f.status==='valid'?f.asset:'';return`<button data-a="film:${x.id}" class="${v.status==='valid'?'done':''}" aria-label="Plan ${i+1}, ${esc(x.title)}">${as?`<img src="/_blob/${esc(as)}" alt="">`:''}<span>${i+1}. ${esc(x.title)}</span></button>`}).join(''):'<p class="soft">Ta pellicule se remplira ici, plan par plan, avec tes images validées.</p>';
+  $('film').innerHTML=p.shots.length?p.shots.map((x,i)=>{const v=G('video',x.id),f=G('photo',x.id),as=v.asset&&v.status==='valid'?v.asset:f.status==='valid'?f.asset:'';return`<button data-a="film:${x.id}" class="${v.status==='valid'?'done':''}${x.broll?' b':''}" aria-label="${shotName(x)}, ${esc(x.title)}">${as?`<img src="/_blob/${esc(as)}" alt="">`:''}<span>${num(x)}. ${esc(x.title)}</span></button>`}).join(''):'<p class="soft">Ta pellicule se remplira ici, plan par plan, avec tes images validées.</p>';
   $('nav').innerHTML=STEPS.map(([k,t])=>{const L=items(k),n=L.filter(y=>G(...y).status==='valid').length;return btn('go:'+k,t+(L.length?`<b>${n}/${L.length}</b>`:''),'',k===view?'aria-current="step"':'')}).join('');
   $('main').innerHTML=(conn?`<div class="busy">${esc(conn)}</div>`:'')+busyBar()+(!ready?'<p class="soft">Je charge tes histoires…</p>':view==='histoire'?vStory():view==='prompts'?vPrompts():vGen());
   for(const d of op){const el=d&&$(d);if(el)el.open=true}if($('tabs'))$('tabs').scrollLeft=tx||0;$('film').scrollLeft=fx;
@@ -484,11 +513,14 @@ async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(.
   case'film':sel.photos='photo-'+i;sel.videos='video-'+i;go(view==='videos'||G('photo',i).status==='valid'?'videos':'photos');break;
   case'sel':sel[view]=i;render();break;
   case'who':{const s=shot(i);s.who=s.who.includes(j)?s.who.filter(x=>x!==j):[...s.who,j];mark();render();break}
-  case'up':{const x=p.shots.findIndex(s=>s.id===i);if(x>0)p.shots.splice(x-1,0,p.shots.splice(x,1)[0]);mark();render();break}
+  case'up':{const x=shot(i),L=x.broll?kids(x.parent):mains(),n=L.indexOf(x);if(n>0){const mv=x.broll?[x]:[x,...kids(i)],rest=p.shots.filter(y=>!mv.includes(y));rest.splice(rest.indexOf(L[n-1]),0,...mv);p.shots=rest}mark();render();break}
+  case'br':bf={id:i,type:'auto',text:'',n:1};render();$('br-text')?.focus();break;
+  case'brx':bf=null;render();break;
+  case'mkbr':makeBroll();break;
   case'addshot':p.shots.push({id:rid(),title:'Nouveau plan',beat:'',dur:+p.clip,place:p.places[0]?.id||'',who:[],start:'',action:'',camera:'Medium shot, 50mm, slow push-in.',speaker:'',line:'',tone:'',sound:''});mark();render();break;
   case'addchar':{const c={id:rid(),name:'Nouveau personnage',role:'',lock:'',outfit:''};p.chars.push(c);sel.personnages='face-'+c.id;mark();render();break}
   case'addplace':{const c={id:rid(),name:'Nouveau décor',lock:''};p.places.push(c);sel.decors='place-'+c.id;mark();render();break}
-  case'delshot':if(!sure())return;await purge([['photo',i],['video',i]]);p.shots=p.shots.filter(s=>s.id!==i);mark();render();break;
+  case'delshot':if(!sure())return;{const D=[i,...kids(i).map(x=>x.id)];await purge(D.flatMap(d=>[['photo',d],['video',d]]));p.shots=p.shots.filter(s=>!D.includes(s.id))}mark();render();break;
   case'delchar':if(!sure())return;await purge([['face',i],['body',i]]);p.chars=p.chars.filter(s=>s.id!==i);for(const s of p.shots){s.who=s.who.filter(x=>x!==i);if(s.speaker===i)s.speaker=''}mark();render();break;
   case'delplace':if(!sure())return;await purge([['place',i]]);p.places=p.places.filter(s=>s.id!==i);for(const s of p.shots)if(s.place===i)s.place='';mark();render();break;
   case'delrule':p.rules=p.rules.filter(r=>r.id!==i);mark();render();break;
@@ -508,6 +540,7 @@ async function act(a){const[n,i,j]=a.split(':'),c=VIEWK[view]&&cur(),key=c&&gk(.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
 document.addEventListener('input',e=>{const t=e.target,b=t.dataset?.b;
   if(t.id==='corr'){(drafts[gk(...cur())]??={text:'',flaws:[]}).text=t.value;return}
+  if(t.id.startsWith('br-')&&bf){bf[t.id.slice(3)]=t.id==='br-n'?+t.value:t.value;return}
   if(t.id==='prompt'){setG(...cur(),{custom:t.value,auto:false});return}
   if(!b)return;const[r,i,f]=b.split('.'),num=v=>/^(dur|total|clip)$/.test(f||r)?+v:v;
   if(f){const o=p[r].find(x=>x.id===i);if(o)o[f]=num(t.value)}else{p[r]=num(t.value);if(r==='style'&&(!p.chars.length||Object.values(STYLES).some(s=>s[1]===p.styleLock)))p.styleLock=STYLES[p.style][1]}
@@ -520,7 +553,7 @@ $('newp').onclick=()=>{flush();p=blank();sel={};listen();go('histoire');$('f-ide
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view&&STEPS.some(s=>s[0]===h))go(h)});
 
 /* ---- démarrage ---- */
-async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?location.hash.slice(1):h?.view||'histoire';sel=h?.sel||{};drafts=h?.drafts||{};
+async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?location.hash.slice(1):h?.view||'histoire';sel=h?.sel||{};drafts=h?.drafts||{};bf=h?.bf||null;
   let last=h?.pid;try{last??=localStorage.flowp}catch{}render();
   const C=window.claude,use=n=>C?.use?C.use(n).catch(()=>null):Promise.resolve(null);
   use('assets').then(a=>assets=a);use('sample').then(async s=>{sample=s;if(s)maxImg=(await s.limits().catch(()=>null))?.images?.maxCount||0});
@@ -530,7 +563,7 @@ async function start(h){view=STEPS.some(s=>s[0]===location.hash.slice(1))?locati
     if(s.metadata.fromCache&&!s.docs.length)return;clearTimeout(t);projects.sort((a,b)=>b.at-a.at);
     if(first){first=false;ready=true;conn='';ch=true;const q=projects.find(x=>x.id===last)||projects[0];if(q&&!projects.includes(p)&&!p.idea){p=q;listen();if(!location.hash&&!h?.view&&p.shots.length)view='prompts'}}
     if(ch)render()},()=>{clearTimeout(t);ready=true;conn='Connexion à tes histoires perdue. Recharge la page.';render()})}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,sel,drafts,pid:p.id}));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,sel,drafts,bf,pid:p.id}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
